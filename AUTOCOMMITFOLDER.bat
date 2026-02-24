@@ -4,7 +4,7 @@ setlocal EnableDelayedExpansion
 :: Get current folder name
 for %%I in ("%cd%") do set FOLDER_NAME=%%~nI
 
-:: Get formatted Date + Time using PowerShell
+:: Get formatted Date + Time
 for /f "delims=" %%i in ('powershell -Command "Get-Date -Format \"yyyy-MM-dd HH:mm:ss\""') do set COMMIT_TIME=%%i
 
 echo ==============================
@@ -19,19 +19,23 @@ if not exist ".git" (
     git branch -M main
 )
 
-:: Check if remote exists
-git remote get-url origin >nul 2>nul
-if errorlevel 1 (
-    echo No remote found.
-    echo Creating GitHub repository named %FOLDER_NAME% ...
-    gh repo create %FOLDER_NAME% --public --source=. --remote=origin --push
-)
-
 :: Add all files
 git add .
 
-:: Commit with Date + Time
-git commit -m "Commit time: %COMMIT_TIME%"
+:: Commit (skip if nothing to commit)
+git diff --cached --quiet
+if errorlevel 1 (
+    git commit -m "Commit time: %COMMIT_TIME%"
+) else (
+    echo Nothing to commit.
+)
+
+:: Check if remote exists
+git remote get-url origin >nul 2>nul
+if errorlevel 1 (
+    echo Creating GitHub repository...
+    gh repo create %FOLDER_NAME% --public --source=. --remote=origin
+)
 
 :: Push
 git push -u origin main
