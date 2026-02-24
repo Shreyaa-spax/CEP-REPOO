@@ -1,0 +1,57 @@
+Problems Faced:
+WATER TANKERS 1000rs
+FOOD
+MEDICINES / VACCINATION / STERLISATIONS COST
+DAILY RESCUE COSTS
+CYLINDERS
+WATER DOCTOR COSTS
+
+
+Place to:
+Fundraise
+Charitism
+Similar to DonateKart
+
+Need:
+platform where all data is mentioned
+homepage - sso info
+daily requirements
+
+
+birthday donations
+rice, milk, 1day meal
+virtual adoption
+
+
+Website structure (Ideation phase)
+1. Homepage
+- About SSO
+-How it started
+- How it works
+- meet the helpers
+-etc.
+
+2. Know How We work page
+- What happens when a injured animal is brought in
+-what happens if we are reported a animal in distress
+-etc
+
+3. Know the Animals
+-Dogs and their info
+-cat+info
+-horses,birds.
+-etc, etc
+
+4. Donation page
++Financial donation
+-Donate money to organisation (any amnt)
+-financially support a dog for 1 day (meals+medication+etc)
+-Fundraiser like donatecart
+-donate something specific like x liters of milk, Or maybe y kgs of rice, etc
+
++Materialistic donation
+-We don't want money, If you wish you can also donate meal ingredients directly to us like feed, rice, etc
+-etc
+
++schedule a trip
+-educate young ones about animals and how it is also our responsibility to treat animals with respect and empathy too

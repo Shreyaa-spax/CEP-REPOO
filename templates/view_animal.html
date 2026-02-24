@@ -1,0 +1,158 @@
+{% extends "admin_layout.html" %}
+
+{% block content %}
+<div class="mb-4 d-flex justify-content-between">
+    <a href="{{ url_for('main.virtual_adoption') }}" class="text-decoration-none"><i class="fas fa-arrow-left"></i> Back
+        to Virtual Adoption</a>
+    <a href="{{ url_for('main.edit_animal', animal_id=animal.id) }}" class="btn btn-sm btn-warning"><i
+            class="fas fa-edit"></i> Edit Animal Details</a>
+</div>
+
+<div class="row">
+    <!-- Animal Profile Side -->
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow border-0 h-100">
+            {% if animal.image_file %}
+            <img src="{{ url_for('main.serve_file', file_id=animal.image_file) }}" class="card-img-top"
+                style="height: 250px; object-fit: cover;" alt="{{ animal.name }}">
+            {% else %}
+            <div class="bg-light d-flex align-items-center justify-content-center text-muted" style="height: 250px;">
+                <i class="fas fa-paw fa-4x opacity-25"></i>
+            </div>
+            {% endif %}
+            <div class="card-body">
+                <h4 class="card-title fw-bold text-primary">{{ animal.name }}</h4>
+                <p class="text-muted small mb-3"><i class="fas fa-map-marker-alt"></i> {{ animal.location_found or
+                    'Location not specified' }}</p>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="fw-bold text-gray-800">Monthly Cost:</span>
+                    <span class="text-success fw-bold">₹{{ "%.2f"|format(animal.monthly_cost) }}</span>
+                </div>
+                <hr>
+                <h6 class="fw-bold text-secondary">Medical History</h6>
+                <p class="small">{{ animal.medical_history or 'No medical history reported.' }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Expenses Side -->
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow border-0 mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-danger">Animal Specific Expenses</h6>
+                <span class="badge bg-danger">Total: ₹{{ "%.2f"|format(animal.total_expenses) }}</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Amount</th>
+                                <th>Bill</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for expense in animal.expenses|sort(attribute='date', reverse=True) %}
+                            <tr>
+                                <td>{{ expense.date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ expense.description }}</td>
+                                <td class="text-danger fw-bold">- ₹{{ "%.2f"|format(expense.amount) }}</td>
+                                <td>
+                                    {% if expense.bill_file %}
+                                    <a href="{{ url_for('main.serve_file', file_id=expense.bill_file) }}"
+                                        target="_blank" class="btn btn-sm btn-info"><i
+                                            class="fas fa-file-invoice"></i></a>
+                                    {% else %}
+                                    <span class="text-muted small">None</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted">No expenses logged yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Log New Expense Form -->
+        <div class="card shadow border-0 mt-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Log New Expense</h6>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="" enctype="multipart/form-data">
+                    {{ expense_form.hidden_tag() }}
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ expense_form.amount.label(class="form-label fw-bold") }}
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                {{ expense_form.amount(class="form-control") }}
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ expense_form.date.label(class="form-label fw-bold") }}
+                            {{ expense_form.date(class="form-control", type="date") }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        {{ expense_form.description.label(class="form-label fw-bold") }}
+                        {{ expense_form.description(class="form-control") }}
+                    </div>
+                    <div class="mb-4">
+                        {{ expense_form.bill_file.label(class="form-label fw-bold") }}
+                        {{ expense_form.bill_file(class="form-control") }}
+                    </div>
+                    <div class="d-grid justify-content-end">
+                        <button type="submit" name="submit_expense" class="btn btn-danger px-4">Log Expense</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Animal Notes Section (Full Width Below) -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card shadow border-0">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-info">Animal Notes Repository</h6>
+            </div>
+            <div class="card-body bg-light">
+                <!-- Add Note Fast Form -->
+                <form method="POST" action="" class="mb-4">
+                    {{ note_form.hidden_tag() }}
+                    <div class="input-group">
+                        {{ note_form.content(class="form-control", placeholder="Quick add a new observation, medical
+                        update, or generic note...") }}
+                        <button class="btn btn-info text-white" type="submit" name="submit_note">Add Note</button>
+                    </div>
+                </form>
+
+                <!-- Chronological Notes Feed -->
+                <div class="list-group">
+                    {% for note in animal.notes|sort(attribute='date_added', reverse=True) %}
+                    <div
+                        class="list-group-item list-group-item-action flex-column align-items-start mb-2 border-0 shadow-sm rounded">
+                        <div class="d-flex w-100 justify-content-between">
+                            <small class="text-muted"><i class="far fa-clock"></i> {{ note.date_added.strftime('%Y-%m-%d
+                                %H:%M') }}</small>
+                        </div>
+                        <p class="mb-1 mt-2">{{ note.content }}</p>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">No notes added to this animal's file yet.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

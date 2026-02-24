@@ -1,0 +1,197 @@
+from datetime import datetime
+from app import db, login_manager
+from flask_login import UserMixin
+
+@login_manager.user_loader
+def load_user(user_id):
+    return Admin.query.get(int(user_id))
+
+
+class UploadedFile(db.Model):
+    __bind_key__ = 'images'
+    id = db.Column(db.Integer, primary_key=True)
+    filename = db.Column(db.String(150), nullable=False)
+    mimetype = db.Column(db.String(100), nullable=False)
+    data = db.Column(db.LargeBinary, nullable=False)
+    upload_date = db.Column(db.DateTime, default=datetime.utcnow)
+
+class Admin(db.Model, UserMixin):
+    __tablename__ = 'admins'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(20), unique=True, nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    password = db.Column(db.String(60), nullable=False)
+
+    def __repr__(self):
+        return f"Admin('{self.username}', '{self.email}')"
+
+
+class Campaign(db.Model):
+    __tablename__ = 'campaigns'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    category = db.Column(db.String(50), nullable=False) # Water, Food, Medicine, etc.
+    target_amount = db.Column(db.Float, nullable=False)
+    deadline = db.Column(db.DateTime, nullable=True)
+    image_file = db.Column(db.String(20), nullable=False, default='default_campaign.jpg')
+    is_complete = db.Column(db.Boolean, default=False)
+    date_created = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    
+    # Relationships
+    donations = db.relationship('Donation', backref='campaign', lazy=True, cascade="all, delete-orphan")
+    expenses = db.relationship('Expense', backref='campaign', lazy=True, cascade="all, delete-orphan")
+    
+    @property
+    def total_raised(self):
+        return sum(d.amount for d in self.donations if d.payment_status == 'success')
+        
+    @property
+    def total_expenses(self):
+        return sum(e.amount for e in self.expenses)
+        
+    @property
+    def remaining_balance(self):
+        return self.total_raised - self.total_expenses
+
+    @property
+    def status(self):
+        if self.is_complete:
+            return 'Completed'
+        if self.total_raised >= self.target_amount:
+            return 'Completed'
+        if self.deadline and self.deadline.date() < datetime.utcnow().date():
+            return 'Closed'
+        return 'Active'
+
+    def __repr__(self):
+        return f"Campaign('{self.title}', '{self.category}', {self.target_amount})"
+
+
+class Donation(db.Model):
+    __tablename__ = 'donations'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    donor_name = db.Column(db.String(100), nullable=False)
+    donor_email = db.Column(db.String(120), nullable=False)
+    amount = db.Column(db.Float, nullable=False)
+    payment_status = db.Column(db.String(50), nullable=False, default='pending') # pending, success, failed
+    payment_reference = db.Column(db.String(100), nullable=True)
+    timestamp = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    
+    # Foreign Key
+    campaign_id = db.Column(db.Integer, db.ForeignKey('campaigns.id'), nullable=False)
+
+    def __repr__(self):
+        return f"Donation('{self.donor_name}', {self.amount}, '{self.payment_status}')"
+
+
+class Donor(db.Model):
+    __tablename__ = 'donors'
+    
+    email = db.Column(db.String(120), primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    phone = db.Column(db.String(20), nullable=True)
+    first_donation_date = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    
+    # Relationship to Donations mapping by email
+    donations = db.relationship('Donation', primaryjoin='Donor.email == foreign(Donation.donor_email)', backref='donor_profile', lazy='dynamic')
+
+    @property
+    def total_donated(self):
+        return sum(d.amount for d in self.donations if d.payment_status == 'success')
+
+    def __repr__(self):
+        return f"Donor('{self.name}', '{self.email}')"
+
+
+class Expense(db.Model):
+    __tablename__ = 'expenses'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    amount = db.Column(db.Float, nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    bill_file = db.Column(db.String(20), nullable=True) # Uploaded bill/receipt
+    date = db.Column(db.Date, nullable=False)
+    
+    # Foreign Key
+    campaign_id = db.Column(db.Integer, db.ForeignKey('campaigns.id'), nullable=False)
+
+    def __repr__(self):
+        return f"Expense({self.amount}, '{self.date}')"
+
+
+class Sponsor(db.Model):
+    __tablename__ = 'sponsors'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    phone = db.Column(db.String(20), nullable=True)
+    date_joined = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    
+    # Relationships
+    adoptions = db.relationship('Animal', backref='sponsor', lazy=True)
+
+    def __repr__(self):
+        return f"Sponsor('{self.name}', '{self.email}')"
+
+
+class Animal(db.Model):
+    __tablename__ = 'animals'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    medical_history = db.Column(db.Text, nullable=True)
+    monthly_cost = db.Column(db.Float, nullable=False)
+    image_file = db.Column(db.Integer, nullable=True)
+    location_found = db.Column(db.String(200), nullable=True)
+    is_available_for_adoption = db.Column(db.Boolean, default=False)
+    is_sponsored = db.Column(db.Boolean, default=False)
+    sponsorship_start_date = db.Column(db.Date, nullable=True)
+    sponsorship_end_date = db.Column(db.Date, nullable=True)
+    date_added = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    
+    # Foreign Key & Relationships
+    sponsor_id = db.Column(db.Integer, db.ForeignKey('sponsors.id'), nullable=True)
+    expenses = db.relationship('AnimalExpense', backref='animal', lazy=True, cascade="all, delete-orphan")
+    notes = db.relationship('AnimalNote', backref='animal', lazy=True, cascade="all, delete-orphan")
+
+    @property
+    def total_expenses(self):
+        return sum(e.amount for e in self.expenses)
+
+    def __repr__(self):
+        return f"Animal('{self.name}', {self.monthly_cost}, Sponsored: {self.is_sponsored})"
+
+class AnimalExpense(db.Model):
+    __tablename__ = 'animal_expenses'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    amount = db.Column(db.Float, nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    bill_file = db.Column(db.String(20), nullable=True)
+    date = db.Column(db.Date, nullable=False)
+    
+    # Foreign Key
+    animal_id = db.Column(db.Integer, db.ForeignKey('animals.id'), nullable=False)
+
+    def __repr__(self):
+        return f"AnimalExpense({self.amount}, '{self.date}')"
+
+class AnimalNote(db.Model):
+    __tablename__ = 'animal_notes'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    content = db.Column(db.Text, nullable=False)
+    date_added = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    
+    # Foreign Key
+    animal_id = db.Column(db.Integer, db.ForeignKey('animals.id'), nullable=False)
+
+    def __repr__(self):
+        return f"AnimalNote('{self.id}', '{self.date_added}')"
+

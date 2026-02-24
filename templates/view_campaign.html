@@ -1,0 +1,86 @@
+{% extends "admin_layout.html" %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('main.campaigns') }}" class="text-decoration-none"><i class="fas fa-arrow-left"></i> Back to
+        Campaigns</a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow mb-4 border-0">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-white">
+                <h4 class="m-0 font-weight-bold text-primary">{{ campaign.title }}</h4>
+                <div class="dropdown no-arrow">
+                    <span class="badge {% if campaign.is_complete %}bg-success{% else %}bg-primary{% endif %}">{{
+                        'Completed' if campaign.is_complete else 'Active' }}</span>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                {% if campaign.image_file != 'default_campaign.jpg' %}
+                <div class="mb-4 text-center">
+                    <img src="{{ url_for('main.serve_file', file_id=campaign.image_file) }}" class="img-fluid rounded"
+                        style="max-height: 400px; object-fit: cover;" alt="{{ campaign.title }}">
+                </div>
+                {% endif %}
+                <p class="lead">{{ campaign.description }}</p>
+                <hr>
+                <div class="row text-center mb-4">
+                    <div class="col-md-4">
+                        <div class="h5 mb-0 fw-bold text-gray-800">Category</div>
+                        <div class="text-muted"><span class="badge bg-secondary">{{ campaign.category }}</span></div>
+                    </div>
+                    <div class="col-md-4 border-start border-end">
+                        <div class="h5 mb-0 fw-bold text-gray-800">Created On</div>
+                        <div class="text-muted">{{ campaign.date_created.strftime('%Y-%m-%d') }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="h5 mb-0 fw-bold text-gray-800">Deadline</div>
+                        <div class="text-muted">{{ campaign.deadline.strftime('%Y-%m-%d') if campaign.deadline else 'No
+                            deadline' }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Financial Summary -->
+    <div class="col-lg-4">
+        <div class="card shadow mb-4 border-0">
+            <div class="card-header py-3 bg-white">
+                <h6 class="m-0 font-weight-bold text-primary">Financial Summary</h6>
+            </div>
+            <div class="card-body">
+                <h4 class="small font-weight-bold">Target Amount <span class="float-end">₹{{
+                        "%.2f"|format(campaign.target_amount) }}</span></h4>
+                <h4 class="small font-weight-bold text-success mt-3">Total Raised <span class="float-end">₹{{
+                        "%.2f"|format(campaign.total_raised) }}</span></h4>
+
+                {% set progress = (campaign.total_raised / campaign.target_amount * 100)|round|int if
+                campaign.target_amount > 0 else 0 %}
+
+                <div class="progress mb-4 mt-2">
+                    <div class="progress-bar {% if progress >= 100 %}bg-success{% else %}bg-primary{% endif %}"
+                        role="progressbar" style="width: {{ progress }}%" aria-valuenow="{{ progress }}"
+                        aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+
+                <h4 class="small font-weight-bold text-danger mt-3">Total Expenses <span class="float-end">₹{{
+                        "%.2f"|format(campaign.total_expenses) }}</span></h4>
+                <hr>
+                <h4 class="small font-weight-bold text-info">Remaining Balance <span class="float-end">₹{{
+                        "%.2f"|format(campaign.remaining_balance) }}</span></h4>
+            </div>
+        </div>
+
+        <div class="d-grid gap-2">
+            <a href="{{ url_for('main.edit_campaign', campaign_id=campaign.id) }}" class="btn btn-warning"><i
+                    class="fas fa-edit me-2"></i>Edit Campaign</a>
+            <a href="{{ url_for('main.new_expense', campaign_id=campaign.id) }}" class="btn btn-danger"><i
+                    class="fas fa-minus me-2"></i>Log Expense</a>
+            <a href="{{ url_for('main.record_donation', campaign_id=campaign.id) }}" class="btn btn-success"><i
+                    class="fas fa-hand-holding-heart me-2"></i>Record Donation</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

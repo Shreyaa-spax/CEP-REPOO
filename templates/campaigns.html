@@ -1,0 +1,62 @@
+{% extends "admin_layout.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Manage Campaigns</h1>
+    <a href="{{ url_for('main.new_campaign') }}" class="btn btn-primary shadow-sm"><i
+            class="fas fa-plus fa-sm text-white-50"></i> Create Campaign</a>
+</div>
+
+<div class="card shadow mb-4 border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Target Amount</th>
+                        <th>Raised</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for campaign in campaigns.items %}
+                    <tr>
+                        <td>{{ campaign.id }}</td>
+                        <td>{{ campaign.title }}</td>
+                        <td><span class="badge bg-secondary">{{ campaign.category }}</span></td>
+                        <td>₹{{ "%.2f"|format(campaign.target_amount) }}</td>
+                        <td>₹{{ "%.2f"|format(campaign.total_raised) }}</td>
+                        <td>
+                            {% if campaign.status == 'Completed' %}
+                            <span class="badge bg-success">Completed</span>
+                            {% elif campaign.status == 'Closed' %}
+                            <span class="badge bg-danger">Closed</span>
+                            {% else %}
+                            <span class="badge bg-primary">Active</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('main.view_campaign', campaign_id=campaign.id) }}"
+                                class="btn btn-sm btn-info text-white"><i class="fas fa-eye"></i></a>
+                            {% if campaign.status not in ['Completed', 'Closed'] %}
+                            <a href="{{ url_for('main.edit_campaign', campaign_id=campaign.id) }}"
+                                class="btn btn-sm btn-warning"><i class="fas fa-edit"></i></a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">No campaigns found. Setup your first
+                            campaign!</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

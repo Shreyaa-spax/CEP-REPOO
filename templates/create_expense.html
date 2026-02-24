@@ -1,0 +1,81 @@
+{% extends "admin_layout.html" %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('main.expenses') }}" class="text-decoration-none"><i class="fas fa-arrow-left"></i> Back to
+        Expenses</a>
+</div>
+
+<div class="card shadow border-0 mx-auto" style="max-width: 800px;">
+    <div class="card-header bg-white py-3">
+        <h4 class="m-0 font-weight-bold text-danger">{{ title }}</h4>
+    </div>
+    <div class="card-body p-4">
+        <form method="POST" action="" enctype="multipart/form-data">
+            {{ form.hidden_tag() }}
+
+            <div class="mb-3">
+                {{ form.campaign_id.label(class="form-label fw-bold") }}
+                {% if form.campaign_id.errors %}
+                {{ form.campaign_id(class="form-select is-invalid") }}
+                <div class="invalid-feedback">
+                    {% for error in form.campaign_id.errors %}<span>{{ error }}</span>{% endfor %}
+                </div>
+                {% else %}
+                {{ form.campaign_id(class="form-select") }}
+                {% endif %}
+                <div class="form-text text-muted">Select the campaign this expense is linked to.</div>
+            </div>
+
+            <div class="mb-3">
+                {{ form.description.label(class="form-label fw-bold") }}
+                {% if form.description.errors %}
+                {{ form.description(class="form-control is-invalid") }}
+                {% else %}
+                {{ form.description(class="form-control") }}
+                {% endif %}
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    {{ form.amount.label(class="form-label fw-bold") }}
+                    <div class="input-group">
+                        <span class="input-group-text">₹</span>
+                        {% if form.amount.errors %}
+                        {{ form.amount(class="form-control is-invalid") }}
+                        <div class="invalid-feedback">
+                            {% for error in form.amount.errors %}<span>{{ error }}</span>{% endfor %}
+                        </div>
+                        {% else %}
+                        {{ form.amount(class="form-control") }}
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.date.label(class="form-label fw-bold") }}
+                    {% if form.date.errors %}
+                    {{ form.date(class="form-control is-invalid", type="date") }}
+                    {% else %}
+                    {{ form.date(class="form-control", type="date") }}
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="mb-4">
+                {{ form.bill_file.label(class="form-label fw-bold") }}
+                {{ form.bill_file(class="form-control") }}
+                {% if form.bill_file.errors %}
+                <div class="invalid-feedback d-block">
+                    {% for error in form.bill_file.errors %}<span>{{ error }}</span>{% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <a href="{{ url_for('main.expenses') }}" class="btn btn-secondary px-4 me-2">Cancel</a>
+                {{ form.submit(class="btn btn-danger px-4") }}
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

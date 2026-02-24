@@ -1,0 +1,147 @@
+{% extends "admin_layout.html" %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('main.donations') }}" class="text-decoration-none"><i class="fas fa-arrow-left"></i> Back to
+        Donations</a>
+</div>
+
+<div class="card shadow border-0 mx-auto" style="max-width: 800px;">
+    <div class="card-header bg-white py-3">
+        <h4 class="m-0 font-weight-bold text-success">{{ title }}</h4>
+    </div>
+    <div class="card-body p-4">
+        <p class="text-muted mb-4">Use this form to manually record offline donations (Cash, Cheque, Direct Bank
+            Transfer) or donations received before the system was active. These will be logged immediately as the status
+            you select.</p>
+
+        <form method="POST" action="">
+            {{ form.hidden_tag() }}
+
+            <div class="mb-3">
+                {{ form.campaign_id.label(class="form-label fw-bold") }}
+                {% if form.campaign_id.errors %}
+                {{ form.campaign_id(class="form-select is-invalid", id="campaign_id_select") }}
+                <div class="invalid-feedback">
+                    {% for error in form.campaign_id.errors %}<span>{{ error }}</span>{% endfor %}
+                </div>
+                {% else %}
+                {{ form.campaign_id(class="form-select", id="campaign_id_select") }}
+                {% endif %}
+            </div>
+
+            <div class="mb-3" id="custom_campaign_div" style="display: none;">
+                {{ form.custom_campaign_name.label(class="form-label fw-bold") }}
+                {{ form.custom_campaign_name(class="form-control", placeholder="Enter Custom Campaign Name") }}
+            </div>
+
+            <div class="mb-3 form-check">
+                {{ form.is_anonymous(class="form-check-input", id="is_anonymous_check") }}
+                {{ form.is_anonymous.label(class="form-check-label fw-bold") }}
+            </div>
+
+            <div class="row" id="donor_details_row">
+                <div class="col-md-6 mb-3">
+                    {{ form.donor_name.label(class="form-label fw-bold") }}
+                    {% if form.donor_name.errors %}
+                    {{ form.donor_name(class="form-control is-invalid", id="donor_name_input") }}
+                    <div class="invalid-feedback">
+                        {% for error in form.donor_name.errors %}<span>{{ error }}</span>{% endfor %}
+                    </div>
+                    {% else %}
+                    {{ form.donor_name(class="form-control", id="donor_name_input") }}
+                    {% endif %}
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.donor_email.label(class="form-label fw-bold") }}
+                    {% if form.donor_email.errors %}
+                    {{ form.donor_email(class="form-control is-invalid", id="donor_email_input") }}
+                    <div class="invalid-feedback">
+                        {% for error in form.donor_email.errors %}<span>{{ error }}</span>{% endfor %}
+                    </div>
+                    {% else %}
+                    {{ form.donor_email(class="form-control", id="donor_email_input") }}
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    {{ form.amount.label(class="form-label fw-bold") }}
+                    <div class="input-group">
+                        <span class="input-group-text">₹</span>
+                        {% if form.amount.errors %}
+                        {{ form.amount(class="form-control is-invalid") }}
+                        <div class="invalid-feedback">
+                            {% for error in form.amount.errors %}<span>{{ error }}</span>{% endfor %}
+                        </div>
+                        {% else %}
+                        {{ form.amount(class="form-control") }}
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.payment_status.label(class="form-label fw-bold") }}
+                    {% if form.payment_status.errors %}
+                    {{ form.payment_status(class="form-select is-invalid") }}
+                    {% else %}
+                    {{ form.payment_status(class="form-select") }}
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="mb-4">
+                {{ form.payment_reference.label(class="form-label fw-bold") }}
+                {% if form.payment_reference.errors %}
+                {{ form.payment_reference(class="form-control is-invalid", placeholder="e.g. Cheque #1234 or UTR") }}
+                {% else %}
+                {{ form.payment_reference(class="form-control", placeholder="e.g. Cheque #1234 or UTR") }}
+                {% endif %}
+            </div>
+
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <a href="{{ url_for('main.donations') }}" class="btn btn-secondary px-4 me-2">Cancel</a>
+                {{ form.submit(class="btn btn-success px-4") }}
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const campaignSelect = document.getElementById('campaign_id_select');
+        const customCampaignDiv = document.getElementById('custom_campaign_div');
+
+        const isAnonCheck = document.getElementById('is_anonymous_check');
+        const donorDetailsRow = document.getElementById('donor_details_row');
+
+        // Toggle Custom Campaign Name
+        function toggleCustomCampaign() {
+            if (campaignSelect.value === '0') {
+                customCampaignDiv.style.display = 'block';
+            } else {
+                customCampaignDiv.style.display = 'none';
+            }
+        }
+
+        // Toggle Donor Details
+        function toggleDonorDetails() {
+            if (isAnonCheck.checked) {
+                donorDetailsRow.style.display = 'none';
+            } else {
+                donorDetailsRow.style.display = 'flex';
+            }
+        }
+
+        campaignSelect.addEventListener('change', toggleCustomCampaign);
+        isAnonCheck.addEventListener('change', toggleDonorDetails);
+
+        // Run on mount
+        toggleCustomCampaign();
+        toggleDonorDetails();
+    });
+</script>
+{% endblock %}

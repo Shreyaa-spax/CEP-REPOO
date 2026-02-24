@@ -1,0 +1,447 @@
+from flask import Blueprint, render_template, redirect, url_for, flash, request, send_file
+from flask_login import login_required, current_user
+from app.models import Campaign, Expense, Donation, Animal, Sponsor, UploadedFile, Donor, AnimalExpense, AnimalNote
+from app.forms import CampaignForm, ExpenseForm, AnimalForm, SponsorForm, DonationForm, AnimalExpenseForm, AnimalNoteForm
+from app import db
+import io
+from werkzeug.utils import secure_filename
+from datetime import datetime, timedelta
+
+main = Blueprint('main', __name__)
+
+@main.route("/")
+@main.route("/dashboard")
+@login_required
+def dashboard():
+    campaigns_count = Campaign.query.count()
+    active_campaigns = sum(1 for c in Campaign.query.all() if c.status == 'Active')
+    donations_count = Donation.query.count()
+    total_raised = sum(c.total_raised for c in Campaign.query.all())
+    
+    return render_template('dashboard.html', title='Dashboard', 
+                           campaigns_count=campaigns_count,
+                           active_campaigns=active_campaigns,
+                           donations_count=donations_count,
+                           total_raised=total_raised)
+
+@main.route("/campaigns")
+@login_required
+def campaigns():
+    page = request.args.get('page', 1, type=int)
+    campaigns = Campaign.query.order_by(Campaign.date_created.desc()).paginate(page=page, per_page=10)
+    return render_template('campaigns.html', title='Manage Campaigns', campaigns=campaigns)
+
+@main.route("/campaign/new", methods=['GET', 'POST'])
+@login_required
+def new_campaign():
+    form = CampaignForm()
+    if form.validate_on_submit():
+        image_id = 'default_campaign.jpg'
+        if form.image.data:
+            file = form.image.data
+            filename = secure_filename(file.filename)
+            mimetype = file.mimetype
+            uploaded_file = UploadedFile(filename=filename, data=file.read(), mimetype=mimetype)
+            db.session.add(uploaded_file)
+            db.session.flush() # Get ID before commit
+            image_id = str(uploaded_file.id)
+
+        campaign = Campaign(title=form.title.data, 
+                            description=form.description.data,
+                            category=form.category.data,
+                            target_amount=form.target_amount.data,
+                            deadline=form.deadline.data,
+                            image_file=image_id)
+        db.session.add(campaign)
+        db.session.commit()
+        flash('Campaign created successfully!', 'success')
+        return redirect(url_for('main.campaigns'))
+    return render_template('create_campaign.html', title='New Campaign', form=form)
+
+@main.route("/campaign/<int:campaign_id>")
+@login_required
+def view_campaign(campaign_id):
+    campaign = Campaign.query.get_or_404(campaign_id)
+    return render_template('view_campaign.html', title=campaign.title, campaign=campaign)
+
+@main.route("/campaign/<int:campaign_id>/edit", methods=['GET', 'POST'])
+@login_required
+def edit_campaign(campaign_id):
+    campaign = Campaign.query.get_or_404(campaign_id)
+    if campaign.status in ['Completed', 'Closed']:
+        flash('This campaign is completed or closed and cannot be edited.', 'danger')
+        return redirect(url_for('main.campaigns'))
+        
+    form = CampaignForm()
+    if form.validate_on_submit():
+        if form.image.data:
+            file = form.image.data
+            filename = secure_filename(file.filename)
+            mimetype = file.mimetype
+            uploaded_file = UploadedFile(filename=filename, data=file.read(), mimetype=mimetype)
+            db.session.add(uploaded_file)
+            db.session.flush()
+            campaign.image_file = str(uploaded_file.id)
+
+        campaign.title = form.title.data
+        campaign.description = form.description.data
+        campaign.category = form.category.data
+        campaign.target_amount = form.target_amount.data
+        campaign.deadline = form.deadline.data
+        campaign.is_complete = form.is_complete.data
+        db.session.commit()
+        flash('Campaign updated successfully!', 'success')
+        return redirect(url_for('main.campaigns'))
+    elif request.method == 'GET':
+        form.title.data = campaign.title
+        form.description.data = campaign.description
+        form.category.data = campaign.category
+        form.target_amount.data = campaign.target_amount
+        form.deadline.data = campaign.deadline
+        form.is_complete.data = campaign.is_complete
+    return render_template('edit_campaign.html', title='Edit Campaign', form=form, campaign=campaign)
+
+@main.route("/expenses")
+@login_required
+def expenses():
+    page = request.args.get('page', 1, type=int)
+    expenses = Expense.query.order_by(Expense.date.desc()).paginate(page=page, per_page=10)
+    return render_template('expenses.html', title='Manage Expenses', expenses=expenses)
+
+@main.route("/expense/new", methods=['GET', 'POST'])
+@login_required
+def new_expense():
+    form = ExpenseForm()
+    # Populate campaign choices dynamically
+    form.campaign_id.choices = [(c.id, c.title) for c in Campaign.query.order_by('title')]
+    
+    if form.validate_on_submit():
+        bill_id = None
+        if form.bill_file.data:
+            file = form.bill_file.data
+            filename = secure_filename(file.filename)
+            mimetype = file.mimetype
+            uploaded_file = UploadedFile(filename=filename, data=file.read(), mimetype=mimetype)
+            db.session.add(uploaded_file)
+            db.session.flush()
+            bill_id = str(uploaded_file.id)
+
+        expense = Expense(amount=form.amount.data,
+                          description=form.description.data,
+                          date=form.date.data,
+                          campaign_id=form.campaign_id.data,
+                          bill_file=bill_id)
+        db.session.add(expense)
+        db.session.commit()
+        flash('Expense logged successfully!', 'success')
+        return redirect(url_for('main.expenses'))
+        
+    # If a campaign_id is provided in the query string, pre-select it
+    preselected_campaign = request.args.get('campaign_id', type=int)
+    if preselected_campaign and request.method == 'GET':
+        form.campaign_id.data = preselected_campaign
+        
+    return render_template('create_expense.html', title='Log Expense', form=form)
+
+
+
+@main.route("/virtual-adoption")
+@login_required
+def virtual_adoption():
+    # Auto-expire sponsorships
+    active_sponsorships = Animal.query.filter_by(is_sponsored=True).all()
+    today = datetime.utcnow().date()
+    for animal in active_sponsorships:
+        if animal.sponsorship_end_date and animal.sponsorship_end_date < today:
+            animal.is_sponsored = False
+            animal.sponsor_id = None
+            animal.sponsorship_start_date = None
+            animal.sponsorship_end_date = None
+    db.session.commit()
+
+    page = request.args.get('page', 1, type=int)
+    animals = Animal.query.filter_by(is_available_for_adoption=True).order_by(Animal.date_added.desc()).paginate(page=page, per_page=12)
+    return render_template('virtual_adoption.html', title='Virtual Adoption', animals=animals)
+
+@main.route("/virtual-adoption/add", methods=['GET', 'POST'])
+@login_required
+def add_to_virtual_adoption():
+    if request.method == 'POST':
+        animal_id = request.form.get('animal_id', type=int)
+        monthly_cost = request.form.get('monthly_cost', type=float)
+        
+        animal = Animal.query.get_or_404(animal_id)
+        if not monthly_cost or monthly_cost <= 0:
+            flash(f'Please provide a valid monthly cost for {animal.name}.', 'danger')
+            return redirect(url_for('main.add_to_virtual_adoption'))
+            
+        animal.is_available_for_adoption = True
+        animal.monthly_cost = monthly_cost
+        db.session.commit()
+        flash(f'{animal.name} is now available for Virtual Adoption!', 'success')
+        return redirect(url_for('main.virtual_adoption'))
+        
+    page = request.args.get('page', 1, type=int)
+    # Only show animals not currently available for adoption
+    animals = Animal.query.filter_by(is_available_for_adoption=False).order_by(Animal.date_added.desc()).paginate(page=page, per_page=12)
+    return render_template('add_to_virtual_adoption.html', title='Add to Virtual Adoption', animals=animals)
+
+@main.route("/animals")
+@login_required
+def animals():
+    page = request.args.get('page', 1, type=int)
+    animals_list = Animal.query.order_by(Animal.date_added.desc()).paginate(page=page, per_page=10)
+    return render_template('animals.html', title='Manage Animals', animals=animals_list)
+
+@main.route("/animal/new", methods=['GET', 'POST'])
+@login_required
+def new_animal():
+    form = AnimalForm()
+
+    if form.validate_on_submit():
+        uploaded_file = None
+
+        if form.image.data:
+            file = form.image.data
+            file_data = file.read()
+            if len(file_data) > 5 * 1024 * 1024:
+                flash("File too large (max 5MB)", 'danger')
+                return redirect(url_for('main.new_animal'))
+            file.seek(0)
+            
+            filename = secure_filename(file.filename)
+            mimetype = file.mimetype
+
+            uploaded_file = UploadedFile(
+                filename=filename,
+                data=file.read(),
+                mimetype=mimetype
+            )
+
+            db.session.add(uploaded_file)
+            db.session.flush()   # Get ID without full commit
+
+        animal = Animal(
+            name=form.name.data,
+            description=form.description.data,
+            medical_history=form.medical_history.data,
+            location_found=form.location_found.data,
+            monthly_cost=form.monthly_cost.data if form.monthly_cost.data else 0.0,
+            is_available_for_adoption=False,
+            image_file=uploaded_file.id if uploaded_file else None
+        )
+
+        db.session.add(animal)
+        db.session.commit()
+
+        flash('Animal added successfully!', 'success')
+        return redirect(url_for('main.animals'))
+
+    return render_template('create_animal.html', title='Add Animal', form=form)
+
+@main.route("/animal/<int:animal_id>/edit", methods=['GET', 'POST'])
+@login_required
+def edit_animal(animal_id):
+    animal = Animal.query.get_or_404(animal_id)
+    form = AnimalForm()
+    
+    if form.validate_on_submit():
+        if form.image.data:
+            file = form.image.data
+            file_data = file.read()
+            if len(file_data) > 5 * 1024 * 1024:
+                flash("File too large (max 5MB)", 'danger')
+                return redirect(url_for('main.edit_animal', animal_id=animal.id))
+            file.seek(0)
+            
+            filename = secure_filename(file.filename)
+            mimetype = file.mimetype
+            uploaded_file = UploadedFile(filename=filename, data=file.read(), mimetype=mimetype)
+            db.session.add(uploaded_file)
+            db.session.flush()
+            animal.image_file = uploaded_file.id
+            
+        animal.name = form.name.data
+        animal.description = form.description.data
+        animal.medical_history = form.medical_history.data
+        animal.location_found = form.location_found.data
+        animal.monthly_cost = form.monthly_cost.data if form.monthly_cost.data else 0.0
+        db.session.commit()
+        flash('Animal profile updated successfully!', 'success')
+        return redirect(url_for('main.view_animal', animal_id=animal.id))
+    elif request.method == 'GET':
+        form.name.data = animal.name
+        form.description.data = animal.description
+        form.medical_history.data = animal.medical_history
+        form.location_found.data = animal.location_found
+        form.monthly_cost.data = animal.monthly_cost
+        
+    return render_template('create_animal.html', title='Edit Animal', form=form)
+
+@main.route("/animal/<int:animal_id>/sponsor", methods=['GET', 'POST'])
+@login_required
+def sponsor_animal(animal_id):
+    animal = Animal.query.get_or_404(animal_id)
+    form = SponsorForm()
+    
+    if form.validate_on_submit():
+        # Check if sponsor exists by email
+        sponsor = Sponsor.query.filter_by(email=form.email.data).first()
+        if not sponsor:
+            sponsor = Sponsor(name=form.name.data, email=form.email.data, phone=form.phone.data)
+            db.session.add(sponsor)
+            db.session.flush() # Get sponsor.id
+            
+        animal.sponsor_id = sponsor.id
+        animal.is_sponsored = True
+        animal.sponsorship_start_date = form.start_date.data
+        days = int(form.period.data)
+        animal.sponsorship_end_date = form.start_date.data + timedelta(days=days)
+        db.session.commit()
+        
+        flash(f'{animal.name} has been successfully sponsored by {sponsor.name}!', 'success')
+        return redirect(url_for('main.virtual_adoption'))
+        
+    return render_template('sponsor_animal.html', title=f'Sponsor {animal.name}', animal=animal, form=form)
+
+@main.route("/donations")
+@login_required
+def donations():
+    page = request.args.get('page', 1, type=int)
+    donations = Donation.query.order_by(Donation.timestamp.desc()).paginate(page=page, per_page=15)
+    return render_template('donations.html', title='Manage Donations', donations=donations)
+
+@main.route("/donation/record", methods=['GET', 'POST'])
+@login_required
+def record_donation():
+    form = DonationForm()
+    # Filter only active campaigns
+    active_campaigns = [c for c in Campaign.query.order_by('title') if c.status not in ['Completed', 'Closed']]
+    choices = [(c.id, c.title) for c in active_campaigns]
+    choices.append((0, 'Other (Please specify)'))
+    form.campaign_id.choices = choices
+    
+    if form.validate_on_submit():
+        campaign_id = form.campaign_id.data
+        if campaign_id == 0:
+            if not form.custom_campaign_name.data:
+                flash('Please specify a custom campaign name.', 'danger')
+                return render_template('record_donation.html', title='Record External Donation', form=form)
+            # Create custom campaign
+            campaign = Campaign(title=form.custom_campaign_name.data,
+                                description="Custom campaign created from donation.",
+                                category="Other",
+                                target_amount=form.amount.data)
+            db.session.add(campaign)
+            db.session.flush()
+            campaign_id = campaign.id
+            
+        donor_email = form.donor_email.data
+        donor_name = form.donor_name.data
+        phone = None
+        
+        if form.is_anonymous.data:
+            anon_count = Donor.query.filter(Donor.email.like("anonymous_donation_%")).count() + 1
+            donor_email = f"anonymous_donation_{anon_count}@sso.org" # Need valid email format for DB/forms optionally
+            donor_name = f"Anonymous Donor {anon_count}"
+            phone = "1"
+        elif not donor_email or not donor_name:
+            flash('Full Name and Email Address are required for non-anonymous donations.', 'danger')
+            return render_template('record_donation.html', title='Record External Donation', form=form)
+
+        donation = Donation(donor_name=donor_name,
+                            donor_email=donor_email,
+                            amount=form.amount.data,
+                            payment_status=form.payment_status.data,
+                            payment_reference=form.payment_reference.data,
+                            campaign_id=campaign_id)
+        db.session.add(donation)
+        
+        # Upsert Donor
+        donor = Donor.query.get(donor_email)
+        if not donor:
+            donor = Donor(email=donor_email, name=donor_name, phone=phone)
+            db.session.add(donor)
+            
+        db.session.commit()
+        flash('Offline/Manual donation recorded successfully!', 'success')
+        return redirect(url_for('main.donations'))
+        
+    preselected_campaign = request.args.get('campaign_id', type=int)
+    if preselected_campaign and request.method == 'GET':
+        form.campaign_id.data = preselected_campaign
+        
+    return render_template('record_donation.html', title='Record External Donation', form=form)
+
+@main.route("/donation/<int:donation_id>/verify", methods=['POST'])
+@login_required
+def verify_donation(donation_id):
+    """Admin endpoint to manually transition a pending donation to success"""
+    donation = Donation.query.get_or_404(donation_id)
+    donation.payment_status = 'success'
+    
+    # Auto-complete campaign if target is reached
+    if donation.campaign and donation.campaign.total_raised >= donation.campaign.target_amount:
+        donation.campaign.is_complete = True
+        flash(f"Donation #{donation.id} marked as successful. Campaign target reached, marked as Completed!", "success")
+    else:
+        flash(f"Donation #{donation.id} marked as successful.", "success")
+        
+    db.session.commit()
+    return redirect(url_for('main.donations'))
+
+@main.route("/file/<int:file_id>")
+def serve_file(file_id):
+    upload = UploadedFile.query.get_or_404(file_id)
+    return send_file(
+        io.BytesIO(upload.data),
+        mimetype=upload.mimetype,
+        as_attachment=False,
+        download_name=upload.filename
+    )
+
+@main.route("/donors")
+@login_required
+def donors():
+    page = request.args.get('page', 1, type=int)
+    donors = Donor.query.order_by(Donor.first_donation_date.desc()).paginate(page=page, per_page=15)
+    return render_template('donors.html', title='Manage Donors', donors=donors)
+
+@main.route("/animal/<int:animal_id>", methods=['GET', 'POST'])
+@login_required
+def view_animal(animal_id):
+    animal = Animal.query.get_or_404(animal_id)
+    expense_form = AnimalExpenseForm()
+    note_form = AnimalNoteForm()
+    
+    # Handle Note Submission
+    if note_form.validate_on_submit() and 'submit_note' in request.form:
+        note = AnimalNote(content=note_form.content.data, animal_id=animal.id)
+        db.session.add(note)
+        db.session.commit()
+        flash('Note added successfully!', 'success')
+        return redirect(url_for('main.view_animal', animal_id=animal.id))
+        
+    # Handle Expense Submission
+    if expense_form.validate_on_submit() and 'submit_expense' in request.form:
+        bill_id = None
+        if expense_form.bill_file.data:
+            file = expense_form.bill_file.data
+            filename = secure_filename(file.filename)
+            mimetype = file.mimetype
+            uploaded_file = UploadedFile(filename=filename, data=file.read(), mimetype=mimetype)
+            db.session.add(uploaded_file)
+            db.session.flush()
+            bill_id = str(uploaded_file.id)
+
+        expense = AnimalExpense(amount=expense_form.amount.data,
+                                description=expense_form.description.data,
+                                date=expense_form.date.data,
+                                animal_id=animal.id,
+                                bill_file=bill_id)
+        db.session.add(expense)
+        db.session.commit()
+        flash('Animal expense logged successfully!', 'success')
+        return redirect(url_for('main.view_animal', animal_id=animal.id))
+        
+    return render_template('view_animal.html', title=animal.name, animal=animal, expense_form=expense_form, note_form=note_form)

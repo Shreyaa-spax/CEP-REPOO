@@ -1,0 +1,166 @@
+{% extends "admin_layout.html" %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('main.virtual_adoption') }}" class="text-decoration-none"><i class="fas fa-arrow-left"></i> Back
+        to Virtual Adoption</a>
+</div>
+
+<div class="row justify-content-center">
+    <!-- Animal Summary Card -->
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow border-0 h-100">
+            <div class="card-header bg-white py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Sponsoring: {{ animal.name }}</h6>
+            </div>
+            {% if animal.image_file %}
+            <img src="{{ url_for('main.serve_file', file_id=animal.image_file) }}" class="card-img-top"
+                style="height: 150px; object-fit: cover;" alt="{{ animal.name }}">
+            {% else %}
+            <div class="bg-light d-flex align-items-center justify-content-center text-muted" style="height: 150px;">
+                <i class="fas fa-paw fa-3x opacity-25"></i>
+            </div>
+            {% endif %}
+            <div class="card-body">
+                <h4 class="small font-weight-bold" id="dynamic-cost-title">Monthly Cost <span
+                        class="float-end text-success" id="dynamic-cost-value">₹{{
+                        "%.2f"|format(animal.monthly_cost) }}</span></h4>
+                <p class="text-muted small mt-3">{{ animal.description|truncate(150) }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sponsorship Form -->
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow border-0 h-100">
+            <div class="card-header bg-success py-3">
+                <h6 class="m-0 font-weight-bold text-white">Sponsor Details</h6>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="">
+                    {{ form.hidden_tag() }}
+
+                    <div class="mb-3">
+                        {{ form.name.label(class="form-label fw-bold") }}
+                        {% if form.name.errors %}
+                        {{ form.name(class="form-control is-invalid") }}
+                        <div class="invalid-feedback">
+                            {% for error in form.name.errors %}<span>{{ error }}</span>{% endfor %}
+                        </div>
+                        {% else %}
+                        {{ form.name(class="form-control") }}
+                        {% endif %}
+                        <div class="form-text text-muted">The name to be displayed publicly as the sponsor.</div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.email.label(class="form-label fw-bold") }}
+                            {% if form.email.errors %}
+                            {{ form.email(class="form-control is-invalid") }}
+                            <div class="invalid-feedback">
+                                {% for error in form.email.errors %}<span>{{ error }}</span>{% endfor %}
+                            </div>
+                            {% else %}
+                            {{ form.email(class="form-control") }}
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.phone.label(class="form-label fw-bold") }}
+                            {% if form.phone.errors %}
+                            {{ form.phone(class="form-control is-invalid") }}
+                            {% else %}
+                            {{ form.phone(class="form-control") }}
+                            {% endif %}
+                        </div>
+                    </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    {{ form.start_date.label(class="form-label fw-bold") }}
+                    {{ form.start_date(class="form-control", type="date") }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.period.label(class="form-label fw-bold") }}
+                    {{ form.period(class="form-select") }}
+                </div>
+            </div>
+
+            <hr class="mt-4 mb-4">
+            <p class="text-muted small" id="dynamic-commitment-text">
+                By clicking sponsor, you are committing to the monthly financial support of <strong
+                    id="dynamic-commitment-value">₹{{
+                    "%.2f"|format(animal.monthly_cost) }}</strong> for {{ animal.name }}. The admin will
+                coordinate payment offline based on these contact details.
+            </p>
+
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <a href="{{ url_for('main.virtual_adoption') }}" class="btn btn-secondary px-4 me-2">Cancel</a>
+                {{ form.submit(class="btn btn-success px-5") }}
+            </div>
+            </form>
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const periodSelect = document.getElementById('period');
+        const costTitle = document.getElementById('dynamic-cost-title');
+        const costValue = document.getElementById('dynamic-cost-value');
+        const commitmentText = document.getElementById('dynamic-commitment-text');
+        const commitmentValue = document.getElementById('dynamic-commitment-value');
+
+        // Base monthly cost passed from Jinja template
+        const baseMonthlyCost = parseFloat("{{ animal.monthly_cost }}");
+        const dailyRate = baseMonthlyCost / 30.0;
+
+        function updateCosts() {
+            const days = parseInt(periodSelect.value);
+            let totalCost = 0;
+            let timeText = "";
+            let titleText = "";
+
+            if (days === 1) {
+                totalCost = dailyRate * 1;
+                timeText = "daily";
+                titleText = "Daily Cost";
+            } else if (days === 7) {
+                totalCost = dailyRate * 7;
+                timeText = "weekly";
+                titleText = "Weekly Cost";
+            } else if (days === 30) {
+                totalCost = baseMonthlyCost;
+                timeText = "monthly";
+                titleText = "Monthly Cost";
+            } else if (days === 365) {
+                totalCost = baseMonthlyCost * 12;
+                timeText = "yearly";
+                titleText = "Yearly Cost";
+            }
+
+            // Format to 2 decimal places
+            const formattedCost = totalCost.toFixed(2);
+
+            // Update Title and top span
+            costTitle.childNodes[0].nodeValue = titleText + " ";
+            costValue.innerText = "₹" + formattedCost;
+
+            // Update bottom commitment text
+            commitmentValue.innerText = "₹" + formattedCost;
+            commitmentText.innerHTML = `By clicking sponsor, you are committing to the ${timeText} financial support of <strong id="dynamic-commitment-value">₹${formattedCost}</strong> for {{ animal.name }}. The admin will coordinate payment offline based on these contact details.`;
+        }
+
+        // Listen for dropdown changes
+        periodSelect.addEventListener('change', updateCosts);
+
+        // Run once on load to ensure sync
+        updateCosts();
+    });
+</script>
+{% endblock %}

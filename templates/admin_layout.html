@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="d-flex" id="wrapper">
+    <!-- Sidebar-->
+    <div class="border-end bg-white" id="sidebar-wrapper" style="width: 250px; min-height: 100vh;">
+        <div class="sidebar-heading border-bottom bg-light bg-gradient text-center py-4 fs-4 fw-bold">SSO NGO Admin
+        </div>
+        <div class="list-group list-group-flush">
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.dashboard'] %}active{% endif %}"
+                href="{{ url_for('main.dashboard') }}">
+                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+            </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if 'campaign' in request.endpoint %}active{% endif %}"
+                href="{{ url_for('main.campaigns') }}">
+                <i class="fas fa-bullhorn me-2"></i>Campaigns
+            </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.expenses'] %}active{% endif %}"
+                href="{{ url_for('main.expenses') }}">
+                <i class="fas fa-receipt me-2"></i>Expenses
+            </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.animals'] %}active{% endif %}"
+                href="{{ url_for('main.animals') }}">
+                <i class="fas fa-dog me-2"></i>Animals
+            </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.virtual_adoption'] %}active{% endif %}"
+                href="{{ url_for('main.virtual_adoption') }}">
+                <i class="fas fa-paw me-2"></i>Virtual Adoption
+            </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.donations'] %}active{% endif %}"
+                href="{{ url_for('main.donations') }}">
+                <i class="fas fa-hand-holding-heart me-2"></i>Donations
+            </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.donors'] %}active{% endif %}"
+                href="{{ url_for('main.donors') }}">
+                <i class="fas fa-users me-2"></i>Donors
+            </a>
+        </div>
+    </div>
+
+    <!-- Page content wrapper-->
+    <div id="page-content-wrapper" class="w-100 bg-light">
+        <!-- Top navigation-->
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
+            <div class="container-fluid">
+                <!-- Toggle Button for styling if needed later, right now sidebar is static -->
+                <button class="btn btn-outline-primary" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+
+                <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                    <ul class="navbar-nav ms-auto mt-2 mt-lg-0">
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" id="navbarDropdown" href="#" role="button"
+                                data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                <i class="fas fa-user-circle fa-lg"></i> {{ current_user.username }}
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+                                <a class="dropdown-item" href="{{ url_for('auth.settings') }}">Settings</a>
+                                <div class="dropdown-divider"></div>
+                                <a class="dropdown-item" href="{{ url_for('auth.logout') }}">Logout</a>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Page content-->
+        <div class="container-fluid p-4">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            {% block content %}
+            {% endblock %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Simple toggle for sidebar (can be enhanced in JS)
+    document.getElementById("sidebarToggle").addEventListener("click", function (e) {
+        e.preventDefault();
+        document.getElementById("wrapper").classList.toggle("toggled");
+    });
+</script>
+{% endblock %}
