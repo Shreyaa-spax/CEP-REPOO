@@ -126,22 +126,9 @@
                                 </div>
                             </div>
 
-                            <div class="d-grid gap-2 mt-5" id="submit-action-container">
-                                {% if not razorpay_order_id %}
+                            <div class="d-grid gap-2 mt-5">
                                 {{ form.submit(class="btn btn-primary btn-lg rounded-pill fw-bold py-3 shadow hover-lift
-                                text-uppercase", value="Proceed to Payment") }}
-                                {% else %}
-                                <div
-                                    class="alert alert-success mt-3 shadow-sm border-0 border-start border-success border-4">
-                                    <h5 class="fw-bold"><i class="fas fa-check-circle me-2"></i> Pledge Secured!</h5>
-                                    <p class="mb-0">Your order has been generated. Please complete the transaction using
-                                        our secure payment gateway window. If the popup didn't open automatically, click
-                                        the button below.</p>
-                                </div>
-                                <button type="button" id="rzp-button1"
-                                    class="btn btn-success btn-lg rounded-pill fw-bold py-3 shadow hover-lift text-uppercase"><i
-                                        class="fas fa-lock me-2"></i>Pay Securely with Razorpay</button>
-                                {% endif %}
+                                text-uppercase", value="Pledge Donation") }}
                             </div>
                         </form>
                     </div>
@@ -154,40 +141,6 @@
 
 {% block scripts %}
 {{ super() }}
-{% if razorpay_order_id %}
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-<script>
-    var options = {
-        "key": "{{ razorpay_key_id }}",
-        "amount": "{{ razorpay_amount }}",
-        "currency": "INR",
-        "name": "SSO NGO",
-        "description": "Donation for {{ campaign.title }}",
-        "image": "{{ url_for('static', filename='img/default_campaign.jpg') }}",
-        "order_id": "{{ razorpay_order_id }}",
-        "callback_url": "{{ url_for('main.public_campaigns') }}", // Temporary callback, Webhook actually handles DB logic
-        "prefill": {
-            "name": "{{ form.donor_name.data if not form.is_anonymous.data else 'Anonymous' }}",
-            "email": "{{ form.donor_email.data if not form.is_anonymous.data else '' }}"
-        },
-        "theme": {
-            "color": "#198754"
-        }
-    };
-    var rzp1 = new Razorpay(options);
-    document.getElementById('rzp-button1').onclick = function (e) {
-        rzp1.open();
-        e.preventDefault();
-    }
-    // Auto-open on load
-    window.onload = function () {
-        rzp1.open();
-    };
-
-    // Disable form fields to prevent re-submission while paying
-    document.querySelectorAll('form input').forEach(el => el.readOnly = true);
-</script>
-{% else %}
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const isAnonCheck = document.getElementById('is_anonymous_check');
@@ -208,5 +161,4 @@
         toggleDonorDetails();
     });
 </script>
-{% endif %}
 {% endblock %}

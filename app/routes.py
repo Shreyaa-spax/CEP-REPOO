@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request, send_file, current_app
+from flask import Blueprint, render_template, redirect, url_for, flash, request, send_file
 from flask_login import login_required, current_user
 from app.models import Campaign, Expense, Donation, Animal, Sponsor, UploadedFile, Donor, AnimalExpense, AnimalNote
 from app.forms import CampaignForm, ExpenseForm, AnimalForm, SponsorForm, DonationForm, AnimalExpenseForm, AnimalNoteForm
@@ -50,44 +50,18 @@ def public_sponsor_animal(animal_id):
             sponsor = Sponsor(name=form.name.data, email=form.email.data, phone=form.phone.data)
             db.session.add(sponsor)
             db.session.flush() # Get sponsor.id
-        import razorpay
-        client = razorpay.Client(auth=(current_app.config['RAZORPAY_KEY_ID'], current_app.config['RAZORPAY_KEY_SECRET']))
-        
-        days = int(form.period.data)
-        if days == 365:
-            mnt = animal.monthly_cost * 12
-        elif days == 30:
-            mnt = animal.monthly_cost
-        elif days == 7:
-            mnt = (animal.monthly_cost / 30.0) * 7
-        else:
-            mnt = (animal.monthly_cost / 30.0) * 1
             
-        payment_data = {
-            "amount": int(mnt * 100),
-            "currency": "INR",
-            "receipt": f"receipt_anm_{animal.id}",
-            "notes": {
-                "type": "sponsorship",
-                "animal_id": str(animal.id),
-                "sponsor_id": str(sponsor.id)
-            }
-        }
-        order = client.order.create(data=payment_data)
-
-        # We do NOT mark the animal as sponsored yet. The Webhook will handle it.
         animal.sponsor_id = sponsor.id
+        animal.is_sponsored = True
         animal.sponsorship_start_date = form.start_date.data
+        days = int(form.period.data)
         animal.sponsorship_end_date = form.start_date.data + timedelta(days=days)
         db.session.commit()
         
-        return render_template('public_sponsor_animal.html', 
-                               title=f'Sponsor {animal.name}', 
-                               animal=animal, 
-                               form=form,
-                               razorpay_order_id=order['id'],
-                               razorpay_amount=payment_data['amount'],
-                               razorpay_key_id=current_app.config['RAZORPAY_KEY_ID'])
+        flash(f'Thank you incredibly! {animal.name} has been successfully sponsored. Our admin team will contact you soon.', 'success')
+        return redirect(url_for('main.public_adoption'))
+        
+    return render_template('public_sponsor_animal.html', title=f'Sponsor {animal.name}', animal=animal, form=form)
 
 @main.route("/public_animals")
 def public_animals():
@@ -135,34 +109,26 @@ def public_record_donation(campaign_id):
         else:
             donor_name = form.donor_name.data
             donor_email = form.donor_email.data
-        import razorpay
-        client = razorpay.Client(auth=(current_app.config['RAZORPAY_KEY_ID'], current_app.config['RAZORPAY_KEY_SECRET']))
-        payment_data = {
-            "amount": int(form.amount.data * 100),
-            "currency": "INR",
-            "receipt": f"receipt_cmp_{campaign.id}"
-        }
-        order = client.order.create(data=payment_data)
-        
+            
         donation = Donation(
             campaign_id=campaign.id,
             amount=form.amount.data,
             donor_name=donor_name,
             donor_email=donor_email,
             is_anonymous=form.is_anonymous.data,
-            payment_status='pending',
-            payment_reference=order['id']
+            payment_status='pending', # Always force pending for public requests
+            payment_reference="Public Web Pledge"
         )
         db.session.add(donation)
+        # Update campaign total immediately
+        campaign.total_raised += form.amount.data
+        if campaign.total_raised >= campaign.target_amount and campaign.target_amount > 0:
+            campaign.is_complete = True
+            campaign.status = 'Completed'
+            
         db.session.commit()
-        
-        return render_template('public_record_donation.html', 
-                               title=f'Complete Donation to {campaign.title}', 
-                               campaign=campaign, 
-                               form=form,
-                               razorpay_order_id=order['id'],
-                               razorpay_amount=payment_data['amount'],
-                               razorpay_key_id=current_app.config['RAZORPAY_KEY_ID'])
+        flash(f'Thank you for your generosity! Your pledge of ₹{form.amount.data} to {campaign.title} has been recorded. Our team will contact you to collect funds safely.', 'success')
+        return redirect(url_for('main.public_campaigns'))
         
     elif request.method == 'GET':
         form.campaign_id.data = campaign.id
@@ -606,55 +572,3 @@ def view_animal(animal_id):
         return redirect(url_for('main.view_animal', animal_id=animal.id))
         
     return render_template('view_animal.html', title=animal.name, animal=animal, expense_form=expense_form, note_form=note_form)
-
-@main.route("/razorpay_webhook", methods=['POST'])
-def razorpay_webhook():
-    import razorpay
-    payload = request.get_data(as_text=True)
-    signature = request.headers.get('X-Razorpay-Signature')
-    secret = current_app.config.get('RAZORPAY_WEBHOOK_SECRET', 'sso_webhook_secret')
-    
-    client = razorpay.Client(auth=(current_app.config['RAZORPAY_KEY_ID'], current_app.config['RAZORPAY_KEY_SECRET']))
-    
-    try:
-        client.utility.verify_webhook_signature(payload, signature, secret)
-    except razorpay.errors.SignatureVerificationError:
-        return {'status': 'Verification Failed'}, 400
-
-    json_data = request.get_json()
-    event = json_data.get('event')
-    
-    if event in ['payment.captured', 'order.paid']:
-        if event == 'order.paid':
-            payment_entity = json_data['payload']['order']['entity']
-            order_id = payment_entity.get('id')
-        else:
-            payment_entity = json_data['payload']['payment']['entity']
-            order_id = payment_entity.get('order_id')
-            
-        if order_id:
-            # Check for notes metadata to determine transaction type
-            notes = payment_entity.get('notes', {})
-            txn_type = notes.get('type')
-            
-            if txn_type == 'sponsorship':
-                animal_id = notes.get('animal_id')
-                if animal_id:
-                    animal = Animal.query.get(int(animal_id))
-                    if animal and not animal.is_sponsored:
-                        animal.is_sponsored = True
-                        db.session.commit()
-            else:
-                # Fallback to standard Donation checking
-                donation = Donation.query.filter_by(payment_reference=order_id).first()
-                if donation and donation.payment_status != 'success':
-                    donation.payment_status = 'success'
-                    campaign = Campaign.query.get(donation.campaign_id)
-                    if campaign:
-                        campaign.total_raised += donation.amount
-                        if campaign.total_raised >= campaign.target_amount and campaign.target_amount > 0:
-                            campaign.is_complete = True
-                            campaign.status = 'Completed'
-                    db.session.commit()
-                
-    return {'status': 'ok'}, 200
