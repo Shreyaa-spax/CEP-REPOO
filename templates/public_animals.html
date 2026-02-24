@@ -1,0 +1,92 @@
+{% extends "public_layout.html" %}
+
+{% block title %}Sheltered Animals | SSO NGO{% endblock %}
+
+{% block content %}
+<header class="masthead bg-primary text-white text-center py-5" style="margin-top: 76px;">
+    <div class="container px-4 px-lg-5">
+        <h1 class="font-weight-bold mb-3 display-5">Our Sheltered Animals</h1>
+        <p class="lead mb-0">Meet all the beautiful souls currently resting safely under our care.</p>
+    </div>
+</header>
+
+<section class="page-section bg-light py-5">
+    <div class="container px-4 px-lg-5">
+        <div class="row gx-4 gx-lg-5 row-cols-1 row-cols-md-2 row-cols-lg-4 justify-content-center">
+            {% for animal in animals.items %}
+            <div class="col mb-5">
+                <div class="card h-100 border-0 shadow-sm hover-lift">
+                    <!-- Image Display -->
+                    {% if animal.image_file %}
+                    <img src="{{ url_for('main.serve_file', file_id=animal.image_file) }}" class="card-img-top"
+                        style="height: 200px; object-fit: cover; border-bottom: 3px solid var(--primary-color);"
+                        alt="{{ animal.name }}">
+                    {% else %}
+                    <div class="bg-gray-200 d-flex align-items-center justify-content-center text-muted"
+                        style="height: 200px; background-color: #e9ecef; border-bottom: 3px solid var(--primary-color);">
+                        <i class="fas fa-paw fa-4x opacity-25"></i>
+                    </div>
+                    {% endif %}
+
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="fw-bolder text-secondary mb-0">{{ animal.name }}</h5>
+                            {% if animal.is_sponsored %}
+                            <span class="badge bg-success">Sponsored</span>
+                            {% elif animal.is_available_for_adoption %}
+                            <span class="badge bg-warning text-dark">Sp. Needed</span>
+                            {% else %}
+                            <span class="badge bg-primary">In Recovery</span>
+                            {% endif %}
+                        </div>
+
+                        <p class="small text-muted mb-2 fw-bold"><i class="fas fa-map-marker-alt text-primary me-1"></i>
+                            Found at: {{ animal.location_found or 'Unknown' }}</p>
+
+                        <p class="text-muted small flex-grow-1">{{ animal.description[:120] }}...</p>
+
+                        {% if animal.medical_history %}
+                        <div class="mt-2 p-2 bg-light rounded border-start border-secondary border-3 small">
+                            <i class="fas fa-heartbeat text-secondary me-1"></i> <span class="text-muted">{{
+                                animal.medical_history[:60] }}{% if animal.medical_history|length > 60 %}...{% endif
+                                %}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12 py-5 text-center text-muted">We currently have no animal records to display.</div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        <div class="d-flex justify-content-center mt-4">
+            {% if animals.pages > 1 %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination pagination-sm">
+                    <li class="page-item {% if not animals.has_prev %}disabled{% endif %}">
+                        <a class="page-link"
+                            href="{{ url_for('main.public_animals', page=animals.prev_num) if animals.has_prev else '#' }}">Previous</a>
+                    </li>
+                    {% for page_num in animals.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                    <li class="page-item {% if page_num == animals.page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('main.public_animals', page=page_num) }}">{{ page_num
+                            }}</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                    {% endfor %}
+                    <li class="page-item {% if not animals.has_next %}disabled{% endif %}">
+                        <a class="page-link"
+                            href="{{ url_for('main.public_animals', page=animals.next_num) if animals.has_next else '#' }}">Next</a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

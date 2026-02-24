@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Hope for Paws NGO{% endblock %}</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+
+    <!-- Custom Public CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/public.css') }}">
+</head>
+
+<body class="public-body">
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg fixed-top navbar-public transition-all" id="mainNav">
+        <div class="container-fluid px-4 px-lg-5">
+            <a class="navbar-brand fw-bold text-uppercase d-flex align-items-center" href="{{ url_for('main.index') }}">
+                <i class="fas fa-paw bg-primary text-white p-2 rounded-circle me-2 icon-shadow"></i>
+                <span>SSO NGO</span>
+            </a>
+            <button class="navbar-toggler navbar-toggler-right border-0" type="button" data-bs-toggle="collapse"
+                data-bs-target="#navbarResponsive" aria-controls="navbarResponsive" aria-expanded="false"
+                aria-label="Toggle navigation">
+                Menu
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarResponsive">
+                <ul class="navbar-nav ms-auto py-4 py-lg-0 align-items-center">
+                    <li class="nav-item"><a class="nav-link px-lg-3 py-3 py-lg-4"
+                            href="{{ url_for('main.index') }}">Home</a></li>
+
+                    <!-- Dropdown for Services -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle px-lg-3 py-3 py-lg-4" href="#" id="navbarDropdown"
+                            role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            Get Involved
+                        </a>
+                        <ul class="dropdown-menu shadow border-0" aria-labelledby="navbarDropdown">
+                            <li><a class="dropdown-item" href="{{ url_for('main.public_campaigns') }}">Active
+                                    Campaigns</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('main.public_adoption') }}">Virtual
+                                    Adoption</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('main.public_animals') }}">Animal Catalog</a>
+                            </li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li><a class="dropdown-item" href="{{ url_for('main.public_material_donations') }}">Donate
+                                    Supplies</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('main.public_schedule_trip') }}">Schedule a
+                                    Trip</a></li>
+                        </ul>
+                    </li>
+
+                    <li class="nav-item"><a class="nav-link px-lg-3 py-3 py-lg-4"
+                            href="{{ url_for('main.public_how_we_work') }}">How We Work</a></li>
+                    <li class="nav-item"><a class="nav-link px-lg-3 py-3 py-lg-4"
+                            href="{{ url_for('main.top_donors') }}"><i class="fas fa-crown text-warning me-1"></i> Top
+                            Donors</a></li>
+
+                    <li class="nav-item ms-lg-3 mt-3 mt-lg-0">
+                        <a class="btn btn-primary rounded-pill px-4 btn-nav-donate shadow-sm"
+                            href="{{ url_for('main.public_campaigns') }}">Donate Now</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    {% block content %}{% endblock %}
+
+    <!-- Footer -->
+    <footer class="footer bg-dark text-white pt-5 pb-4 mt-auto">
+        <div class="container px-4 px-lg-5">
+            <div class="row gx-4 gx-lg-5 align-items-center">
+                <div class="col-lg-4 mb-4 mb-lg-0 text-center text-lg-start">
+                    <h5 class="text-uppercase fw-bold mb-3"><i class="fas fa-paw me-2 text-primary"></i> SSO NGO</h5>
+                    <p class="text-muted small mb-0">Dedicated to the rescue, rehabilitation, and long-term care of
+                        animals in need. Making a footprint on their hearts, one paw at a time.</p>
+                </div>
+                <div class="col-lg-4 mb-4 mb-lg-0 text-center">
+                    <h5 class="text-uppercase fw-bold mb-3 text-white">Quick Links</h5>
+                    <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+                        <li><a href="{{ url_for('main.index') }}"
+                                class="text-muted text-decoration-none footer-link">Home</a></li>
+                        <li><a href="{{ url_for('main.public_how_we_work') }}"
+                                class="text-muted text-decoration-none footer-link">Our Process</a></li>
+                        <li><a href="{{ url_for('main.public_animals') }}"
+                                class="text-muted text-decoration-none footer-link">Animal Catalog</a></li>
+                        <li><a href="{{ url_for('main.public_campaigns') }}"
+                                class="text-muted text-decoration-none footer-link">Active Campaigns</a></li>
+                        <li><a href="{{ url_for('main.public_adoption') }}"
+                                class="text-muted text-decoration-none footer-link">Virtual Adoption</a></li>
+                        <li><a href="{{ url_for('main.top_donors') }}"
+                                class="text-muted text-decoration-none footer-link text-warning"><i
+                                    class="fas fa-crown me-1"></i> Leaderboard</a></li>
+                        <li><a href="{{ url_for('auth.login') }}"
+                                class="text-muted text-decoration-none footer-link">Admin Portal</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4 text-center text-lg-end">
+                    <a class="btn btn-outline-light btn-social mx-1 rounded-circle p-3 d-inline-flex align-items-center justify-content-center"
+                        href="#!"><i class="fab fa-fw fa-facebook-f mt-1"></i></a>
+                    <a class="btn btn-outline-light btn-social mx-1 rounded-circle p-3 d-inline-flex align-items-center justify-content-center"
+                        href="#!"><i class="fab fa-fw fa-twitter mt-1"></i></a>
+                    <a class="btn btn-outline-light btn-social mx-1 rounded-circle p-3 d-inline-flex align-items-center justify-content-center"
+                        href="#!"><i class="fab fa-fw fa-instagram mt-1"></i></a>
+                </div>
+            </div>
+            <hr class="my-4 border-secondary pb-0">
+            <div class="row align-items-center">
+                <div class="col-md-6 small text-center text-md-start text-muted">Copyright &copy; SSO NGO 2026</div>
+                <div class="col-md-6 small text-center text-md-end text-muted">
+                    <a href="#!" class="text-muted text-decoration-none">Privacy Policy</a>
+                    &middot;
+                    <a href="#!" class="text-muted text-decoration-none">Terms &amp; Conditions</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Navbar Scroll Script -->
+    <script>
+        window.addEventListener('DOMContentLoaded', event => {
+            var navbarCollapsible = document.body.querySelector('#mainNav');
+            if (!navbarCollapsible) return;
+            var navbarShrink = function () {
+                if (window.scrollY === 0) {
+                    navbarCollapsible.classList.remove('navbar-shrink')
+                } else {
+                    navbarCollapsible.classList.add('navbar-shrink')
+                }
+            };
+            navbarShrink();
+            document.addEventListener('scroll', navbarShrink);
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

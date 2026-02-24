@@ -1,0 +1,164 @@
+{% extends "public_layout.html" %}
+
+{% block title %}Donate to {{ campaign.title }} | SSO NGO{% endblock %}
+
+{% block content %}
+<header class="masthead bg-primary text-white text-center py-5" style="margin-top: 76px;">
+    <div class="container px-4 px-lg-5">
+        <h1 class="font-weight-bold mb-3 display-5">Support {{ campaign.title }}</h1>
+        <p class="lead mb-0">Every contribution brings us closer to our goal.</p>
+    </div>
+</header>
+
+<section class="page-section bg-light py-5">
+    <div class="container px-4 px-lg-5">
+        <div class="mb-4">
+            <a href="{{ url_for('main.public_campaigns') }}" class="text-decoration-none fw-bold"><i
+                    class="fas fa-arrow-left"></i> Back to Campaigns Directory</a>
+        </div>
+
+        <div class="row justify-content-center">
+            <!-- Campaign Summary Card -->
+            <div class="col-lg-4 mb-4">
+                <div class="card shadow border-0 h-100 hover-lift">
+                    <img class="card-img-top"
+                        src="{{ url_for('static', filename='img/' + campaign.image_file) if campaign.image_file == 'default_campaign.jpg' else url_for('main.serve_file', file_id=campaign.image_file) }}"
+                        alt="{{ campaign.title }}"
+                        style="height: 200px; object-fit: cover; border-bottom: 5px solid var(--primary-color);">
+                    <div class="card-body p-4">
+                        <div class="badge bg-primary text-white position-absolute" style="top: 0.5rem; right: 0.5rem">{{
+                            campaign.category }}</div>
+                        <h5 class="fw-bolder text-secondary mb-3">{{ campaign.title }}</h5>
+
+                        <!-- Progress Bar -->
+                        {% set progress = (campaign.total_raised / campaign.target_amount * 100) if
+                        campaign.target_amount > 0 else 0 %}
+                        <div class="progress mb-2" style="height: 12px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ progress }}%"
+                                aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <div class="d-flex justify-content-between small text-muted mb-3 fw-bold">
+                            <span class="text-success">₹{{ "%.0f"|format(campaign.total_raised) }} raised</span>
+                            <span>Goal: ₹{{ "%.0f"|format(campaign.target_amount) }}</span>
+                        </div>
+
+                        <p class="text-muted small mb-0 flex-grow-1">{{ campaign.description[:150] }}...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Donation Form -->
+            <div class="col-lg-8 mb-4">
+                <div class="card shadow border-0 h-100">
+                    <div class="card-header bg-success py-3">
+                        <h6 class="m-0 font-weight-bold text-white text-uppercase">Donation Details</h6>
+                    </div>
+                    <div class="card-body p-4 p-md-5">
+                        <form method="POST" action="">
+                            {{ form.hidden_tag() }}
+
+                            <!-- Hardcoded for this campaign -->
+                            <div class="d-none">
+                                {{ form.campaign_id(id="campaign_id_select") }}
+                                {{ form.custom_campaign_name() }}
+                                {{ form.payment_status() }}
+                                {{ form.payment_reference() }}
+                            </div>
+
+                            <div class="bg-light p-4 rounded border-start border-success border-4 mb-4 shadow-sm">
+                                <h5 class="fw-bold mb-3 text-secondary">Make a Secure Online Pledge</h5>
+                                <p class="text-muted small mb-0">For security reasons, this public portal logs your
+                                    intent to donate. An SSO Admin will follow up via email to collect the funds safely.
+                                </p>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-12 mb-4">
+                                    {{ form.amount.label(class="form-label fw-bold text-secondary") }}
+                                    <div class="input-group input-group-lg shadow-sm">
+                                        <span class="input-group-text bg-light text-success fw-bold">₹</span>
+                                        {% if form.amount.errors %}
+                                        {{ form.amount(class="form-control is-invalid border-start-0") }}
+                                        <div class="invalid-feedback">
+                                            {% for error in form.amount.errors %}<span>{{ error }}</span>{% endfor %}
+                                        </div>
+                                        {% else %}
+                                        {{ form.amount(class="form-control border-start-0") }}
+                                        {% endif %}
+                                    </div>
+                                    <div class="form-text mt-2 text-muted">Every rupee helps save a life directly on the
+                                        streets.</div>
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="mb-4 form-check ps-4">
+                                {{ form.is_anonymous(class="form-check-input", id="is_anonymous_check",
+                                style="transform: scale(1.3); margin-top: 0.25rem;") }}
+                                {{ form.is_anonymous.label(class="form-check-label fw-bold text-secondary ms-2") }}
+                            </div>
+
+                            <div class="row bg-light rounded pt-4 pb-2 px-3 mb-4 mx-0" id="donor_details_row">
+                                <div class="col-md-6 mb-3">
+                                    {{ form.donor_name.label(class="form-label fw-bold text-secondary") }}
+                                    {% if form.donor_name.errors %}
+                                    {{ form.donor_name(class="form-control is-invalid shadow-sm", id="donor_name_input")
+                                    }}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.donor_name.errors %}<span>{{ error }}</span>{% endfor %}
+                                    </div>
+                                    {% else %}
+                                    {{ form.donor_name(class="form-control shadow-sm", id="donor_name_input") }}
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    {{ form.donor_email.label(class="form-label fw-bold text-secondary") }}
+                                    {% if form.donor_email.errors %}
+                                    {{ form.donor_email(class="form-control is-invalid shadow-sm",
+                                    id="donor_email_input") }}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.donor_email.errors %}<span>{{ error }}</span>{% endfor %}
+                                    </div>
+                                    {% else %}
+                                    {{ form.donor_email(class="form-control shadow-sm", id="donor_email_input") }}
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="d-grid gap-2 mt-5">
+                                {{ form.submit(class="btn btn-primary btn-lg rounded-pill fw-bold py-3 shadow hover-lift
+                                text-uppercase", value="Pledge Donation") }}
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const isAnonCheck = document.getElementById('is_anonymous_check');
+        const donorDetailsRow = document.getElementById('donor_details_row');
+
+        // Toggle Donor Details
+        function toggleDonorDetails() {
+            if (isAnonCheck.checked) {
+                donorDetailsRow.style.display = 'none';
+            } else {
+                donorDetailsRow.style.display = 'flex';
+            }
+        }
+
+        isAnonCheck.addEventListener('change', toggleDonorDetails);
+
+        // Run on mount
+        toggleDonorDetails();
+    });
+</script>
+{% endblock %}

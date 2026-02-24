@@ -9,7 +9,134 @@ from datetime import datetime, timedelta
 
 main = Blueprint('main', __name__)
 
+from sqlalchemy import func
+
 @main.route("/")
+def index():
+    active_campaigns = sum(1 for c in Campaign.query.all() if c.status == 'Active')
+    total_donations = db.session.query(func.sum(Donation.amount)).filter_by(payment_status='success').scalar() or 0.0
+    total_animals = Animal.query.count()
+    
+    # Get 3 newest active campaigns for the featured section
+    featured_campaigns = Campaign.query.filter_by(is_complete=False).order_by(Campaign.date_created.desc()).limit(3).all()
+    
+    return render_template('index.html', title='Home', 
+                           active_campaigns=active_campaigns, 
+                           total_raised=total_donations, 
+                           total_animals=total_animals,
+                           featured_campaigns=featured_campaigns)
+
+@main.route("/public_campaigns")
+def public_campaigns():
+    page = request.args.get('page', 1, type=int)
+    campaigns = Campaign.query.filter_by(is_complete=False).order_by(Campaign.date_created.desc()).paginate(page=page, per_page=9)
+    return render_template('public_campaigns.html', title='Our Campaigns', campaigns=campaigns)
+
+@main.route("/public_adoption")
+def public_adoption():
+    page = request.args.get('page', 1, type=int)
+    animals = Animal.query.filter_by(is_available_for_adoption=True, is_sponsored=False).order_by(Animal.date_added.desc()).paginate(page=page, per_page=12)
+    return render_template('public_adoption.html', title='Virtual Adoption', animals=animals)
+
+@main.route("/public_sponsor/<int:animal_id>", methods=['GET', 'POST'])
+def public_sponsor_animal(animal_id):
+    animal = Animal.query.get_or_404(animal_id)
+    form = SponsorForm()
+    
+    if form.validate_on_submit():
+        # Check if sponsor exists by email
+        sponsor = Sponsor.query.filter_by(email=form.email.data).first()
+        if not sponsor:
+            sponsor = Sponsor(name=form.name.data, email=form.email.data, phone=form.phone.data)
+            db.session.add(sponsor)
+            db.session.flush() # Get sponsor.id
+            
+        animal.sponsor_id = sponsor.id
+        animal.is_sponsored = True
+        animal.sponsorship_start_date = form.start_date.data
+        days = int(form.period.data)
+        animal.sponsorship_end_date = form.start_date.data + timedelta(days=days)
+        db.session.commit()
+        
+        flash(f'Thank you incredibly! {animal.name} has been successfully sponsored. Our admin team will contact you soon.', 'success')
+        return redirect(url_for('main.public_adoption'))
+        
+    return render_template('public_sponsor_animal.html', title=f'Sponsor {animal.name}', animal=animal, form=form)
+
+@main.route("/public_animals")
+def public_animals():
+    page = request.args.get('page', 1, type=int)
+    animals = Animal.query.order_by(Animal.date_added.desc()).paginate(page=page, per_page=12)
+    return render_template('public_animals.html', title='Sheltered Animals', animals=animals)
+
+@main.route("/top_donors")
+def top_donors():
+    from sqlalchemy import func
+    top_donors_query = db.session.query(
+        Donation.donor_name.label('name'), 
+        func.sum(Donation.amount).label('total')
+    ).filter(Donation.donor_name != "Anonymous", Donation.payment_status == 'success') \
+     .group_by(Donation.donor_email) \
+     .order_by(func.sum(Donation.amount).desc()) \
+     .limit(5).all()
+     
+    return render_template('public_top_donors.html', title='Top Donators', top_donors=top_donors_query)
+
+@main.route("/how_we_work")
+def public_how_we_work():
+    return render_template('public_how_we_work.html', title='How We Work')
+
+@main.route("/material_donations")
+def public_material_donations():
+    return render_template('public_material_donations.html', title='Material Donations')
+
+@main.route("/schedule_trip")
+def public_schedule_trip():
+    return render_template('public_schedule_trip.html', title='Schedule a Trip')
+
+@main.route("/public_donate/<int:campaign_id>", methods=['GET', 'POST'])
+def public_record_donation(campaign_id):
+    campaign = Campaign.query.get_or_404(campaign_id)
+    form = DonationForm()
+    
+    # Pre-configure hardcoded hidden choices for the WTForm payload validation
+    form.campaign_id.choices = [(campaign.id, campaign.title)]
+    
+    if form.validate_on_submit():
+        if form.is_anonymous.data:
+            donor_name = "Anonymous"
+            donor_email = None
+        else:
+            donor_name = form.donor_name.data
+            donor_email = form.donor_email.data
+            
+        donation = Donation(
+            campaign_id=campaign.id,
+            amount=form.amount.data,
+            donor_name=donor_name,
+            donor_email=donor_email,
+            is_anonymous=form.is_anonymous.data,
+            payment_status='pending', # Always force pending for public requests
+            payment_reference="Public Web Pledge"
+        )
+        db.session.add(donation)
+        # Update campaign total immediately
+        campaign.total_raised += form.amount.data
+        if campaign.total_raised >= campaign.target_amount and campaign.target_amount > 0:
+            campaign.is_complete = True
+            campaign.status = 'Completed'
+            
+        db.session.commit()
+        flash(f'Thank you for your generosity! Your pledge of ₹{form.amount.data} to {campaign.title} has been recorded. Our team will contact you to collect funds safely.', 'success')
+        return redirect(url_for('main.public_campaigns'))
+        
+    elif request.method == 'GET':
+        form.campaign_id.data = campaign.id
+        form.payment_status.data = 'pending'
+        form.payment_reference.data = 'Public Web Pledge'
+        
+    return render_template('public_record_donation.html', title=f'Donate to {campaign.title}', campaign=campaign, form=form)
+
 @main.route("/dashboard")
 @login_required
 def dashboard():

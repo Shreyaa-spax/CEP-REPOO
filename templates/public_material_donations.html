@@ -1,0 +1,74 @@
+{% extends "public_layout.html" %}
+
+{% block title %}Material Donations | SSO NGO{% endblock %}
+
+{% block content %}
+<header class="masthead bg-success text-white text-center py-5" style="margin-top: 76px;">
+    <div class="container px-4 px-lg-5">
+        <h1 class="font-weight-bold mb-3 display-5"><i class="fas fa-box-open text-warning me-2"></i> In-Kind Donations
+        </h1>
+        <p class="lead mb-0">We don't just need money. Physical supplies save lives too.</p>
+    </div>
+</header>
+
+<section class="page-section bg-light py-5">
+    <div class="container px-4 px-lg-5 mt-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 text-center mb-5">
+                <h2 class="fw-bold text-secondary">A different way to give.</h2>
+                <hr class="divider opacity-100 bg-success mx-auto mb-4" style="width: 50px; height: 3px;">
+                <p class="text-muted fs-5">If you prefer not to donate cash online, you can directly supply our
+                    sanctuary with the critical items we use every single day to feed and treat hundreds of animals.</p>
+            </div>
+        </div>
+
+        <div class="row gx-4 gx-lg-5 row-cols-1 row-cols-md-3 justify-content-center mb-5">
+            <div class="col mb-4">
+                <div
+                    class="card h-100 border-0 shadow-sm text-center p-4 hover-lift border-bottom border-success border-4">
+                    <i class="fas fa-bone fa-4x text-success mb-3 opacity-75"></i>
+                    <h5 class="fw-bold text-secondary">Dog & Cat Feed</h5>
+                    <p class="small text-muted mb-0">Dry kibble (all brands), wet food pouches, puppy/kitten milk
+                        replacers, and chew sticks for our recovering rescues.</p>
+                </div>
+            </div>
+            <div class="col mb-4">
+                <div
+                    class="card h-100 border-0 shadow-sm text-center p-4 hover-lift border-bottom border-success border-4">
+                    <i class="fas fa-bowl-rice fa-4x text-success mb-3 opacity-75"></i>
+                    <h5 class="fw-bold text-secondary">Raw Ingredients</h5>
+                    <p class="small text-muted mb-0">Large sacks of unbroken rice, lentils (dal), soy chunks, and fresh
+                        vegetables to cook the 300+ daily hot meals.</p>
+                </div>
+            </div>
+            <div class="col mb-4">
+                <div
+                    class="card h-100 border-0 shadow-sm text-center p-4 hover-lift border-bottom border-success border-4">
+                    <i class="fas fa-first-aid fa-4x text-success mb-3 opacity-75"></i>
+                    <h5 class="fw-bold text-secondary">Medical & Linen</h5>
+                    <p class="small text-muted mb-0">Clean old blankets, towels, newspapers, surgical gloves, gauze
+                        rolls, betadine, and large steel feeding bowls.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="bg-white p-5 rounded-4 shadow border-0 text-center">
+                    <h4 class="fw-bold text-secondary mb-4">How to Drop Off</h4>
+                    <p class="text-muted"><i class="fas fa-map-marker-alt text-success me-2"></i> SSO NGO HQ &
+                        Sanctuary, [Your Address Here]</p>
+                    <p class="text-muted"><i class="fas fa-clock text-success me-2"></i> Open for drop-offs: Mon-Sun,
+                        9:00 AM to 6:00 PM</p>
+                    <p class="text-muted"><i class="fas fa-phone text-success me-2"></i> Call Ahead for Large
+                        Deliveries: +91 98765 43210</p>
+
+                    <a href="mailto:contact@ssongo.org"
+                        class="btn btn-outline-success btn-lg rounded-pill px-5 mt-4 fw-bold shadow-sm hover-lift">Email
+                        Us to Coordinate</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

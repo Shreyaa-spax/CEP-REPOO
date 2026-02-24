@@ -1,0 +1,68 @@
+{% extends "public_layout.html" %}
+
+{% block title %}Educational Trips | SSO NGO{% endblock %}
+
+{% block content %}
+<header class="masthead pb-5 pt-5"
+    style="background: linear-gradient(135deg, rgba(20,33,61,0.85), rgba(43,65,98,0.8)), url('{{ url_for('static', filename='img/default_campaign.jpg') }}') no-repeat center center scroll; background-size: cover; padding-top: 10.5rem; padding-bottom: 6rem; min-height: 60vh; display: flex; align-items: center; margin-top: 76px;">
+    <div class="container px-4 px-lg-5 text-center text-white">
+        <i class="fas fa-bus-alt fa-3x text-primary mb-3 icon-shadow opacity-75"></i>
+        <h1 class="font-weight-bold text-white mb-3 display-4">Schedule a Visit</h1>
+        <p class="text-white-75 fs-5">Cultivating empathy for nature by bringing the next generation to the sanctuary.
+        </p>
+    </div>
+</header>
+
+<section class="page-section bg-light py-5">
+    <div class="container px-4 px-lg-5">
+
+        <div class="row gx-5 align-items-center mb-5 hover-lift">
+            <div class="col-lg-6 mb-4 mb-lg-0">
+                <div class="bg-white p-5 rounded-4 shadow-sm border-start border-primary border-5">
+                    <h3 class="fw-bold text-secondary mb-3">Why bring your students?</h3>
+                    <p class="text-muted mb-4">We believe that a cruelty-free society begins with children. Our
+                        supervised guided tours through the sanctuary are designed to safely introduce kids to rescued
+                        animals, teaching them the importance of safe handling, kindness, and ecosystem responsibility.
+                    </p>
+                    <ul class="list-unstyled text-muted mb-0">
+                        <li class="mb-2"><i class="fas fa-check text-primary me-2"></i> Meet our friendly resident
+                            amputee dogs and cats</li>
+                        <li class="mb-2"><i class="fas fa-check text-primary me-2"></i> Watch the feeding mechanics of
+                            the shelter</li>
+                        <li class="mb-2"><i class="fas fa-check text-primary me-2"></i> Safety seminar on rabies and
+                            stray dog approach</li>
+                        <li><i class="fas fa-check text-primary me-2"></i> Certificate of Compassion for all attendees
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-lg-6 text-center">
+                <div class="card bg-secondary text-white border-0 shadow rounded-4 p-5 hover-lift">
+                    <h3 class="fw-bold mb-4">Book a Slot for Your School</h3>
+                    <p class="text-white-50 mb-4">Trips are available on Tuesdays and Thursdays. Recommended for ages
+                        8+. Max group size of 30 students.</p>
+                    <form>
+                        <div class="form-floating mb-3">
+                            <input type="text" class="form-control" id="schoolName"
+                                placeholder="School/Organization Name">
+                            <label for="schoolName" class="text-muted">School/Organization Name</label>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input type="email" class="form-control" id="contactEmail" placeholder="Contact Email">
+                            <label for="contactEmail" class="text-muted">Contact Email</label>
+                        </div>
+                        <div class="form-floating mb-4">
+                            <input type="date" class="form-control" id="preferredDate" placeholder="Preferred Date">
+                            <label for="preferredDate" class="text-muted">Preferred Date</label>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-lg rounded-pill w-100 fw-bold shadow"
+                            onclick="alert('Thank you! This feature is coming soon to the public pipeline. Please email us directly for now.')">Request
+                            Booking</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>
+{% endblock %}

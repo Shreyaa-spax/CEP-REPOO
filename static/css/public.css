@@ -1,0 +1,144 @@
+/* Custom Public Styling for SSO NGO */
+
+:root {
+    --primary-color: #fca311;
+    --primary-dark: #e89100;
+    --secondary-color: #14213d;
+    --text-dark: #222222;
+    --bg-light: #f8f9fa;
+    --shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    --shadow-md: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    --shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.175);
+}
+
+.public-body {
+    font-family: 'Inter', sans-serif;
+    color: var(--text-dark);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* Utilities */
+.transition-all {
+    transition: all 0.3s ease-in-out;
+}
+
+.bg-primary {
+    background-color: var(--primary-color) !important;
+}
+
+.text-primary {
+    color: var(--primary-color) !important;
+}
+
+.btn-primary {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+    color: white !important;
+    font-weight: 600;
+}
+
+.btn-primary:hover {
+    background-color: var(--primary-dark);
+    border-color: var(--primary-dark);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+/* Navbar */
+.navbar-public {
+    background-color: transparent;
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+}
+
+.navbar-public .navbar-brand {
+    color: white;
+}
+
+.navbar-public .nav-link {
+    color: rgba(255, 255, 255, 0.85);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+}
+
+.navbar-public .nav-link:hover {
+    color: white;
+}
+
+.navbar-public.navbar-shrink {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    background-color: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    box-shadow: var(--shadow-sm);
+}
+
+.navbar-public.navbar-shrink .navbar-brand {
+    color: var(--secondary-color);
+}
+
+.navbar-public.navbar-shrink .nav-link {
+    color: var(--secondary-color);
+}
+
+.navbar-public.navbar-shrink .nav-link:hover {
+    color: var(--primary-color);
+}
+
+.btn-nav-donate {
+    padding-left: 2rem !important;
+    padding-right: 2rem !important;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 0.8rem;
+}
+
+/* Base structural blocks */
+.page-header {
+    padding-top: 8rem;
+    padding-bottom: 4rem;
+    background: linear-gradient(135deg, var(--secondary-color), #2b4162);
+    color: white;
+    text-align: center;
+}
+
+/* Card Enhancements */
+.hover-lift {
+    transition: transform 0.25s ease-in-out, box-shadow 0.25s ease-in-out;
+}
+
+.hover-lift:hover {
+    transform: translateY(-10px);
+    box-shadow: var(--shadow-lg) !important;
+}
+
+/* Footer */
+footer {
+    background-color: var(--secondary-color) !important;
+}
+
+.footer-link {
+    transition: color 0.2s ease;
+}
+
+.footer-link:hover {
+    color: var(--primary-color) !important;
+}
+
+.btn-social {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+    color: rgba(255, 255, 255, 0.5) !important;
+    transition: all 0.3s;
+}
+
+.btn-social:hover {
+    color: white !important;
+    border-color: var(--primary-color) !important;
+    background-color: var(--primary-color) !important;
+}

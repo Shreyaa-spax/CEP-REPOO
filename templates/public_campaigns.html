@@ -1,0 +1,83 @@
+{% extends "public_layout.html" %}
+
+{% block title %}Our Campaigns | SSO NGO{% endblock %}
+
+{% block content %}
+<header class="masthead bg-primary text-white text-center py-5" style="margin-top: 76px;">
+    <div class="container px-4 px-lg-5">
+        <h1 class="font-weight-bold mb-3 display-5">Active Campaigns</h1>
+        <p class="lead mb-0">Help us reach our goals and provide critical care.</p>
+    </div>
+</header>
+
+<section class="page-section bg-light py-5">
+    <div class="container px-4 px-lg-5">
+        <div class="row gx-4 gx-lg-5 row-cols-1 row-cols-md-2 row-cols-lg-3 justify-content-center">
+            {% for campaign in campaigns.items %}
+            <div class="col mb-5">
+                <div class="card h-100 border-0 shadow-sm hover-lift">
+                    <img class="card-img-top"
+                        src="{{ url_for('static', filename='img/' + campaign.image_file) if campaign.image_file == 'default_campaign.jpg' else url_for('main.serve_file', file_id=campaign.image_file) }}"
+                        alt="{{ campaign.title }}"
+                        style="height: 220px; object-fit: cover; border-bottom: 4px solid var(--primary-color);">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="badge bg-primary text-white position-absolute" style="top: 0.5rem; right: 0.5rem">{{
+                            campaign.category }}</div>
+                        <h5 class="fw-bolder text-secondary mb-3">{{ campaign.title }}</h5>
+
+                        <!-- Progress Bar -->
+                        {% set progress = (campaign.total_raised / campaign.target_amount * 100) if
+                        campaign.target_amount > 0 else 0 %}
+                        <div class="progress mb-2" style="height: 12px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ progress }}%"
+                                aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <div class="d-flex justify-content-between small text-muted mb-3 fw-bold">
+                            <span class="text-success">₹{{ "%.0f"|format(campaign.total_raised) }} raised</span>
+                            <span>Goal: ₹{{ "%.0f"|format(campaign.target_amount) }}</span>
+                        </div>
+
+                        <p class="text-muted small mb-4 flex-grow-1">{{ campaign.description[:120] }}...</p>
+
+                        <a class="btn btn-outline-primary fw-bold w-100 mt-auto"
+                            href="{{ url_for('main.public_record_donation', campaign_id=campaign.id) }}">Donate Directly
+                            Setup</a>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12 py-5 text-center text-muted">No active campaigns matched your criteria.</div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        <div class="d-flex justify-content-center mt-4">
+            {% if campaigns.pages > 1 %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination pagination-sm">
+                    <li class="page-item {% if not campaigns.has_prev %}disabled{% endif %}">
+                        <a class="page-link"
+                            href="{{ url_for('main.public_campaigns', page=campaigns.prev_num) if campaigns.has_prev else '#' }}">Previous</a>
+                    </li>
+                    {% for page_num in campaigns.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2)
+                    %}
+                    {% if page_num %}
+                    <li class="page-item {% if page_num == campaigns.page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('main.public_campaigns', page=page_num) }}">{{ page_num
+                            }}</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                    {% endfor %}
+                    <li class="page-item {% if not campaigns.has_next %}disabled{% endif %}">
+                        <a class="page-link"
+                            href="{{ url_for('main.public_campaigns', page=campaigns.next_num) if campaigns.has_next else '#' }}">Next</a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}
