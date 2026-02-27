@@ -3,7 +3,7 @@
 {% block title %}Donate to {{ campaign.title }} | SSO NGO{% endblock %}
 
 {% block content %}
-<header class="masthead bg-primary text-white text-center py-5" style="margin-top: 76px;">
+<header class="masthead bg-primary text-white text-center py-5" style="padding-top: 124px !important;">
     <div class="container px-4 px-lg-5">
         <h1 class="font-weight-bold mb-3 display-5">Support {{ campaign.title }}</h1>
         <p class="lead mb-0">Every contribution brings us closer to our goal.</p>
@@ -146,18 +146,27 @@
         const isAnonCheck = document.getElementById('is_anonymous_check');
         const donorDetailsRow = document.getElementById('donor_details_row');
 
-        // Toggle Donor Details
+        // Add a small disclaimer dynamically or keep it simple
+        const disclaimerId = 'anon-disclaimer';
+
         function toggleDonorDetails() {
+            let disclaimer = document.getElementById(disclaimerId);
             if (isAnonCheck.checked) {
-                donorDetailsRow.style.display = 'none';
+                if (!disclaimer) {
+                    disclaimer = document.createElement('div');
+                    disclaimer.id = disclaimerId;
+                    disclaimer.className = 'alert alert-info py-2 mt-2 mb-0 small';
+                    disclaimer.innerHTML = '<i class="fas fa-lock"></i> Your details are required for internal records but will be completely redacted on public boards.';
+                    donorDetailsRow.parentNode.insertBefore(disclaimer, donorDetailsRow);
+                }
             } else {
-                donorDetailsRow.style.display = 'flex';
+                if (disclaimer) {
+                    disclaimer.remove();
+                }
             }
         }
 
         isAnonCheck.addEventListener('change', toggleDonorDetails);
-
-        // Run on mount
         toggleDonorDetails();
     });
 </script>

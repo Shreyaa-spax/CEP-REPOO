@@ -58,6 +58,8 @@ class Campaign(db.Model):
 
     @property
     def status(self):
+        if self.title == 'General Fund':
+            return 'Active'
         if self.is_complete:
             return 'Completed'
         if self.total_raised >= self.target_amount:
@@ -77,8 +79,10 @@ class Donation(db.Model):
     donor_name = db.Column(db.String(100), nullable=False)
     donor_email = db.Column(db.String(120), nullable=False)
     amount = db.Column(db.Float, nullable=False)
+    payment_method = db.Column(db.String(50), nullable=True) # UPI, Bank Transfer, etc
     payment_status = db.Column(db.String(50), nullable=False, default='pending') # pending, success, failed
     payment_reference = db.Column(db.String(100), nullable=True)
+    is_anonymous = db.Column(db.Boolean, nullable=False, default=False)
     timestamp = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     
     # Foreign Key
@@ -122,6 +126,18 @@ class Expense(db.Model):
     def __repr__(self):
         return f"Expense({self.amount}, '{self.date}')"
 
+class TripBooking(db.Model):
+    __tablename__ = 'trip_bookings'
+    id = db.Column(db.Integer, primary_key=True)
+    school_name = db.Column(db.String(150), nullable=False)
+    contact_email = db.Column(db.String(120), nullable=False)
+    preferred_date = db.Column(db.Date, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default='Pending') # Pending, Approved, Completed, Rejected
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f"TripBooking('{self.school_name}', '{self.preferred_date}', '{self.status}')"
+
 
 class Sponsor(db.Model):
     __tablename__ = 'sponsors'
@@ -151,6 +167,9 @@ class Animal(db.Model):
     location_found = db.Column(db.String(200), nullable=True)
     is_available_for_adoption = db.Column(db.Boolean, default=False)
     is_sponsored = db.Column(db.Boolean, default=False)
+    sponsorship_payment_status = db.Column(db.String(50), nullable=True) # pending, success
+    sponsorship_payment_method = db.Column(db.String(50), nullable=True)
+    sponsorship_payment_reference = db.Column(db.String(100), nullable=True)
     sponsorship_start_date = db.Column(db.Date, nullable=True)
     sponsorship_end_date = db.Column(db.Date, nullable=True)
     date_added = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)

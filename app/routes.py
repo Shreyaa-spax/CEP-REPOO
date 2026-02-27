@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request, send_file
+from flask import Blueprint, render_template, redirect, url_for, flash, request, send_file, session
 from flask_login import login_required, current_user
 from app.models import Campaign, Expense, Donation, Animal, Sponsor, UploadedFile, Donor, AnimalExpense, AnimalNote
 from app.forms import CampaignForm, ExpenseForm, AnimalForm, SponsorForm, DonationForm, AnimalExpenseForm, AnimalNoteForm
@@ -13,12 +13,12 @@ from sqlalchemy import func
 
 @main.route("/")
 def index():
-    active_campaigns = sum(1 for c in Campaign.query.all() if c.status == 'Active')
+    active_campaigns = sum(1 for c in Campaign.query.all() if c.status == 'Active' and c.title != 'General Fund')
     total_donations = db.session.query(func.sum(Donation.amount)).filter_by(payment_status='success').scalar() or 0.0
     total_animals = Animal.query.count()
     
     # Get 3 newest active campaigns for the featured section
-    featured_campaigns = Campaign.query.filter_by(is_complete=False).order_by(Campaign.date_created.desc()).limit(3).all()
+    featured_campaigns = Campaign.query.filter(Campaign.is_complete == False, Campaign.title != 'General Fund').order_by(Campaign.date_created.desc()).limit(3).all()
     
     return render_template('index.html', title='Home', 
                            active_campaigns=active_campaigns, 
@@ -29,7 +29,7 @@ def index():
 @main.route("/public_campaigns")
 def public_campaigns():
     page = request.args.get('page', 1, type=int)
-    campaigns = Campaign.query.filter_by(is_complete=False).order_by(Campaign.date_created.desc()).paginate(page=page, per_page=9)
+    campaigns = Campaign.query.filter(Campaign.is_complete == False, Campaign.title != 'General Fund').order_by(Campaign.date_created.desc()).paginate(page=page, per_page=9)
     return render_template('public_campaigns.html', title='Our Campaigns', campaigns=campaigns)
 
 @main.route("/public_adoption")
@@ -44,24 +44,69 @@ def public_sponsor_animal(animal_id):
     form = SponsorForm()
     
     if form.validate_on_submit():
+        # Store Step 1 data in session
+        session['sponsor_name'] = form.name.data
+        session['sponsor_email'] = form.email.data
+        session['sponsor_phone'] = form.phone.data
+        session['sponsor_start_date'] = form.start_date.data.strftime('%Y-%m-%d')
+        session['sponsor_period'] = form.period.data
+        session['sponsor_animal_id'] = animal.id
+        
+        return redirect(url_for('main.public_sponsor_step2', animal_id=animal.id))
+        
+    return render_template('public_sponsor_animal.html', title=f'Sponsor {animal.name}', animal=animal, form=form)
+
+@main.route("/public_sponsor_step2/<int:animal_id>", methods=['GET', 'POST'])
+def public_sponsor_step2(animal_id):
+    if not all(k in session for k in ['sponsor_name', 'sponsor_email', 'sponsor_start_date', 'sponsor_period', 'sponsor_animal_id']):
+        flash("Session expired. Please start the sponsorship process again.", "danger")
+        return redirect(url_for('main.public_sponsor_animal', animal_id=animal_id))
+        
+    animal = Animal.query.get_or_404(animal_id)
+    if session['sponsor_animal_id'] != animal.id:
+        return redirect(url_for('main.public_sponsor_animal', animal_id=animal.id))
+        
+    from app.forms import SponsorStep2Form
+    form = SponsorStep2Form()
+    
+    if form.validate_on_submit():
         # Check if sponsor exists by email
-        sponsor = Sponsor.query.filter_by(email=form.email.data).first()
+        email = session.get('sponsor_email')
+        sponsor = Sponsor.query.filter_by(email=email).first()
         if not sponsor:
-            sponsor = Sponsor(name=form.name.data, email=form.email.data, phone=form.phone.data)
+            sponsor = Sponsor(
+                name=session.get('sponsor_name'), 
+                email=email, 
+                phone=session.get('sponsor_phone')
+            )
             db.session.add(sponsor)
             db.session.flush() # Get sponsor.id
             
         animal.sponsor_id = sponsor.id
-        animal.is_sponsored = True
-        animal.sponsorship_start_date = form.start_date.data
-        days = int(form.period.data)
-        animal.sponsorship_end_date = form.start_date.data + timedelta(days=days)
+        # Set to False until verified by admin
+        animal.is_sponsored = False 
+        
+        start_date = datetime.strptime(session.get('sponsor_start_date'), '%Y-%m-%d').date()
+        days = int(session.get('sponsor_period'))
+        
+        animal.sponsorship_start_date = start_date
+        animal.sponsorship_end_date = start_date + timedelta(days=days)
+        
+        # Save payment details for admin verification
+        animal.sponsorship_payment_status = 'pending'
+        animal.sponsorship_payment_method = form.payment_method.data
+        animal.sponsorship_payment_reference = form.payment_reference.data
+        
         db.session.commit()
         
-        flash(f'Thank you incredibly! {animal.name} has been successfully sponsored. Our admin team will contact you soon.', 'success')
+        # Clear session
+        for key in ['sponsor_name', 'sponsor_email', 'sponsor_phone', 'sponsor_start_date', 'sponsor_period', 'sponsor_animal_id']:
+            session.pop(key, None)
+            
+        flash(f'Thank you incredibly! Your payment details for sponsoring {animal.name} have been submitted. It will reflect on the public catalog within 12-24 hours after verification.', 'success')
         return redirect(url_for('main.public_adoption'))
         
-    return render_template('public_sponsor_animal.html', title=f'Sponsor {animal.name}', animal=animal, form=form)
+    return render_template('public_sponsor_step2.html', title=f'Complete Sponsorship for {animal.name}', animal=animal, form=form, amount=animal.monthly_cost)
 
 @main.route("/public_animals")
 def public_animals():
@@ -74,13 +119,30 @@ def top_donors():
     from sqlalchemy import func
     top_donors_query = db.session.query(
         Donation.donor_name.label('name'), 
+        Donation.donor_email.label('email'),
+        func.max(Donation.is_anonymous).label('is_anonymous'),
         func.sum(Donation.amount).label('total')
-    ).filter(Donation.donor_name != "Anonymous", Donation.payment_status == 'success') \
+    ).filter(Donation.payment_status == 'success') \
      .group_by(Donation.donor_email) \
      .order_by(func.sum(Donation.amount).desc()) \
      .limit(5).all()
      
-    return render_template('public_top_donors.html', title='Top Donators', top_donors=top_donors_query)
+    redacted_donors = []
+    for donor in top_donors_query:
+        if donor.is_anonymous:
+            redacted_donors.append({
+                'name': 'Anonymous',
+                'email': 'anonymous-email',
+                'total': donor.total
+            })
+        else:
+            redacted_donors.append({
+                'name': donor.name,
+                'email': donor.email,
+                'total': donor.total
+            })
+            
+    return render_template('public_top_donors.html', title='Top Donators', top_donors=redacted_donors)
 
 @main.route("/how_we_work")
 def public_how_we_work():
@@ -90,9 +152,47 @@ def public_how_we_work():
 def public_material_donations():
     return render_template('public_material_donations.html', title='Material Donations')
 
-@main.route("/schedule_trip")
+from app.models import TripBooking
+from app.forms import TripBookingForm
+
+@main.route("/schedule_trip", methods=['GET', 'POST'])
 def public_schedule_trip():
-    return render_template('public_schedule_trip.html', title='Schedule a Trip')
+    form = TripBookingForm()
+    if form.validate_on_submit():
+        booking = TripBooking(
+            school_name=form.school_name.data,
+            contact_email=form.contact_email.data,
+            preferred_date=form.preferred_date.data,
+            status='Pending'
+        )
+        db.session.add(booking)
+        db.session.commit()
+        return redirect(url_for('main.public_trip_success', trip_id=booking.id))
+        
+    return render_template('public_schedule_trip.html', title='Schedule a Trip', form=form)
+
+@main.route("/schedule_trip/success/<int:trip_id>")
+def public_trip_success(trip_id):
+    booking = TripBooking.query.get_or_404(trip_id)
+    return render_template('public_trip_success.html', title='Booking Received', booking=booking)
+
+@main.route("/admin/trips")
+@login_required
+def admin_trips():
+    # Fetch all trips and optionally sort them if needed, but for Kanban we just pass them all
+    trips = TripBooking.query.order_by(TripBooking.created_at.desc()).all()
+    return render_template('admin_trips.html', title='Trip Bookings', trips=trips, now=datetime.today().date())
+
+@main.route("/admin/trip/<int:trip_id>/status", methods=['POST'])
+@login_required
+def update_trip_status(trip_id):
+    trip = TripBooking.query.get_or_404(trip_id)
+    new_status = request.form.get('status')
+    if new_status in ['Pending', 'Approved', 'Completed', 'Rejected']:
+        trip.status = new_status
+        db.session.commit()
+        return {'success': True, 'message': f'Trip status updated to {new_status}'}
+    return {'success': False, 'message': 'Invalid status'}, 400
 
 @main.route("/public_donate/<int:campaign_id>", methods=['GET', 'POST'])
 def public_record_donation(campaign_id):
@@ -103,32 +203,17 @@ def public_record_donation(campaign_id):
     form.campaign_id.choices = [(campaign.id, campaign.title)]
     
     if form.validate_on_submit():
-        if form.is_anonymous.data:
-            donor_name = "Anonymous"
-            donor_email = None
-        else:
-            donor_name = form.donor_name.data
-            donor_email = form.donor_email.data
-            
-        donation = Donation(
-            campaign_id=campaign.id,
-            amount=form.amount.data,
-            donor_name=donor_name,
-            donor_email=donor_email,
-            is_anonymous=form.is_anonymous.data,
-            payment_status='pending', # Always force pending for public requests
-            payment_reference="Public Web Pledge"
-        )
-        db.session.add(donation)
-        # Update campaign total immediately
-        campaign.total_raised += form.amount.data
-        if campaign.total_raised >= campaign.target_amount and campaign.target_amount > 0:
-            campaign.is_complete = True
-            campaign.status = 'Completed'
-            
-        db.session.commit()
-        flash(f'Thank you for your generosity! Your pledge of ₹{form.amount.data} to {campaign.title} has been recorded. Our team will contact you to collect funds safely.', 'success')
-        return redirect(url_for('main.public_campaigns'))
+        donor_name = form.donor_name.data
+        donor_email = form.donor_email.data
+        
+        # Store Step 1 data in session
+        session['donation_amount'] = form.amount.data
+        session['donation_donor_name'] = donor_name
+        session['donation_donor_email'] = donor_email
+        session['donation_is_anonymous'] = form.is_anonymous.data
+        session['donation_campaign_id'] = campaign.id
+        
+        return redirect(url_for('main.public_donate_step2', campaign_id=campaign.id))
         
     elif request.method == 'GET':
         form.campaign_id.data = campaign.id
@@ -137,11 +222,55 @@ def public_record_donation(campaign_id):
         
     return render_template('public_record_donation.html', title=f'Donate to {campaign.title}', campaign=campaign, form=form)
 
+@main.route("/public_donate_step2/<int:campaign_id>", methods=['GET', 'POST'])
+def public_donate_step2(campaign_id):
+    # Verify session data exists
+    if not all(k in session for k in ['donation_amount', 'donation_donor_name', 'donation_donor_email', 'donation_campaign_id']):
+        flash("Session expired or invalid flow. Please start your donation again.", "danger")
+        return redirect(url_for('main.public_record_donation', campaign_id=campaign_id))
+        
+    campaign = Campaign.query.get_or_404(campaign_id)
+    # Ensure they are on the right campaign's step 2
+    if session['donation_campaign_id'] != campaign.id:
+        return redirect(url_for('main.public_record_donation', campaign_id=campaign.id))
+        
+    from app.forms import DonationStep2Form
+    form = DonationStep2Form()
+    
+    if form.validate_on_submit():
+        # Retrieve from session
+        amount = session.get('donation_amount')
+        donor_name = session.get('donation_donor_name')
+        donor_email = session.get('donation_donor_email')
+        is_anonymous = session.get('donation_is_anonymous')
+        
+        donation = Donation(
+            campaign_id=campaign.id,
+            amount=amount,
+            donor_name=donor_name,
+            donor_email=donor_email,
+            is_anonymous=is_anonymous,
+            payment_status='pending', # Always force pending for public requests
+            payment_method=form.payment_method.data,
+            payment_reference=form.payment_reference.data
+        )
+        db.session.add(donation)
+        db.session.commit()
+        
+        # Clear specific session keys
+        for key in ['donation_amount', 'donation_donor_name', 'donation_donor_email', 'donation_is_anonymous', 'donation_campaign_id']:
+            session.pop(key, None)
+            
+        flash(f'Thank you for your generosity! Your pledge of ₹{amount} to {campaign.title} has been recorded. Please wait 12-24 hours while our team verifies your transaction.', 'success')
+        return redirect(url_for('main.public_campaigns'))
+        
+    return render_template('public_donate_step2.html', title=f'Complete Donation to {campaign.title}', campaign=campaign, form=form, amount=session.get('donation_amount'))
+
 @main.route("/dashboard")
 @login_required
 def dashboard():
-    campaigns_count = Campaign.query.count()
-    active_campaigns = sum(1 for c in Campaign.query.all() if c.status == 'Active')
+    campaigns_count = Campaign.query.filter(Campaign.title != 'General Fund').count()
+    active_campaigns = sum(1 for c in Campaign.query.all() if c.status == 'Active' and c.title != 'General Fund')
     donations_count = Donation.query.count()
     total_raised = sum(c.total_raised for c in Campaign.query.all())
     
@@ -155,7 +284,7 @@ def dashboard():
 @login_required
 def campaigns():
     page = request.args.get('page', 1, type=int)
-    campaigns = Campaign.query.order_by(Campaign.date_created.desc()).paginate(page=page, per_page=10)
+    campaigns = Campaign.query.filter(Campaign.title != 'General Fund').order_by(Campaign.date_created.desc()).paginate(page=page, per_page=10)
     return render_template('campaigns.html', title='Manage Campaigns', campaigns=campaigns)
 
 @main.route("/campaign/new", methods=['GET', 'POST'])
@@ -239,8 +368,8 @@ def expenses():
 @login_required
 def new_expense():
     form = ExpenseForm()
-    # Populate campaign choices dynamically
-    form.campaign_id.choices = [(c.id, c.title) for c in Campaign.query.order_by('title')]
+    # Populate campaign choices dynamically, excluding General Fund since it shouldn't have specific campaigns tied
+    form.campaign_id.choices = [(c.id, c.title) for c in Campaign.query.filter(Campaign.title != 'General Fund').order_by('title')]
     
     if form.validate_on_submit():
         bill_id = None
@@ -445,23 +574,39 @@ def record_donation():
     # Filter only active campaigns
     active_campaigns = [c for c in Campaign.query.order_by('title') if c.status not in ['Completed', 'Closed']]
     choices = [(c.id, c.title) for c in active_campaigns]
-    choices.append((0, 'Other (Please specify)'))
+    choices.append((0, 'None'))
     form.campaign_id.choices = choices
     
     if form.validate_on_submit():
         campaign_id = form.campaign_id.data
         if campaign_id == 0:
-            if not form.custom_campaign_name.data:
-                flash('Please specify a custom campaign name.', 'danger')
+            campaign_id = None # Set to None for DB if optional, but it's a foreign key. Wait, Campaign Foreign Key is NOT nullable in Donation model. We need a general campaign or we need to make it nullable. 
+            
+            # Let's check models.py: campaign_id = db.Column(db.Integer, db.ForeignKey('campaigns.id'), nullable=False)
+            # Since it's nullable=False, we MUST have a campaign. If None is selected, we either need a dummy "General Fund" campaign, or we need to alter the DB schema to make campaign_id nullable.
+            # Usually, general donations go to a default "General Fund" campaign.
+            # Let's check if there is a 'General Fund'. If not, we will create one on the fly.
+            general_fund = Campaign.query.filter_by(title='General Fund').first()
+            if not general_fund:
+                general_fund = Campaign(
+                    title="General Fund",
+                    description="Unrestricted offline donations not tied to a specific campaign.",
+                    category="General",
+                    target_amount=1000000.0,
+                    is_complete=False
+                )
+                db.session.add(general_fund)
+                db.session.flush()
+            campaign_id = general_fund.id
+            
+            # Form validation override for None
+            if form.payment_status.data != 'offline':
+                flash("If 'None' is selected for Campaign, the Payment Status MUST be 'OFFLINE MONETARY DONATION'.", "danger")
                 return render_template('record_donation.html', title='Record External Donation', form=form)
-            # Create custom campaign
-            campaign = Campaign(title=form.custom_campaign_name.data,
-                                description="Custom campaign created from donation.",
-                                category="Other",
-                                target_amount=form.amount.data)
-            db.session.add(campaign)
-            db.session.flush()
-            campaign_id = campaign.id
+        else:
+            if form.payment_status.data == 'offline':
+                flash("OFFLINE MONETARY DONATION can only be selected when Campaign is 'None'. Please select Pending, Success, or Failed.", "danger")
+                return render_template('record_donation.html', title='Record External Donation', form=form)
             
         donor_email = form.donor_email.data
         donor_name = form.donor_name.data
@@ -476,10 +621,14 @@ def record_donation():
             flash('Full Name and Email Address are required for non-anonymous donations.', 'danger')
             return render_template('record_donation.html', title='Record External Donation', form=form)
 
+        # Force offline donations to save as 'success' so they aren't pending
+        final_payment_status = 'success' if form.payment_status.data == 'offline' else form.payment_status.data
+
         donation = Donation(donor_name=donor_name,
                             donor_email=donor_email,
                             amount=form.amount.data,
-                            payment_status=form.payment_status.data,
+                            payment_status=final_payment_status,
+                            payment_method='Cash' if form.payment_status.data == 'offline' else None,
                             payment_reference=form.payment_reference.data,
                             campaign_id=campaign_id)
         db.session.add(donation)
@@ -500,22 +649,71 @@ def record_donation():
         
     return render_template('record_donation.html', title='Record External Donation', form=form)
 
+@main.route("/donations/verify_payments")
+@login_required
+def verify_payments():
+    # Fetch all pending donations
+    pending_donations = Donation.query.filter_by(payment_status='pending').order_by(Donation.timestamp.desc()).all()
+    
+    # Fetch all pending adoptions
+    pending_sponsorships = Animal.query.filter_by(sponsorship_payment_status='pending').order_by(Animal.sponsorship_start_date.desc()).all()
+    
+    return render_template('admin_verify_payments.html', title='Verify Payments', donations=pending_donations, sponsorships=pending_sponsorships)
+
+@main.route("/payments")
+@login_required
+def successful_payments():
+    # Fetch ALL donations regardless of status
+    all_donations = Donation.query.order_by(Donation.timestamp.desc()).all()
+    
+    # Fetch ALL adoptions regardless of status
+    all_sponsorships = Animal.query.filter(Animal.sponsorship_payment_status != None).order_by(Animal.sponsorship_start_date.desc()).all()
+    
+    return render_template('admin_payments.html', title='Payment Ledger', donations=all_donations, sponsorships=all_sponsorships)
+
 @main.route("/donation/<int:donation_id>/verify", methods=['POST'])
 @login_required
 def verify_donation(donation_id):
-    """Admin endpoint to manually transition a pending donation to success"""
+    """Admin endpoint to manually transition a pending donation to success or failure"""
     donation = Donation.query.get_or_404(donation_id)
-    donation.payment_status = 'success'
+    action = request.form.get('action') # 'approve' or 'reject'
     
-    # Auto-complete campaign if target is reached
-    if donation.campaign and donation.campaign.total_raised >= donation.campaign.target_amount:
-        donation.campaign.is_complete = True
-        flash(f"Donation #{donation.id} marked as successful. Campaign target reached, marked as Completed!", "success")
-    else:
-        flash(f"Donation #{donation.id} marked as successful.", "success")
+    if action == 'approve':
+        donation.payment_status = 'success'
+        if donation.campaign and donation.campaign.title != 'General Fund' and donation.campaign.total_raised >= donation.campaign.target_amount:
+            donation.campaign.is_complete = True
+            flash(f"Donation #{donation.id} approved. Campaign target reached, marked as Completed!", "success")
+        else:
+            flash(f"Donation #{donation.id} successfully approved.", "success")
+    elif action == 'reject':
+        donation.payment_status = 'failed'
+        # Revert campaign total if needed (not needed since total_raised uses property)
+        flash(f"Donation #{donation.id} was rejected.", "warning")
         
     db.session.commit()
-    return redirect(url_for('main.donations'))
+    return redirect(url_for('main.verify_payments'))
+
+@main.route("/sponsor/<int:animal_id>/verify", methods=['POST'])
+@login_required
+def verify_sponsorship(animal_id):
+    """Admin endpoint to verify an adoption payment"""
+    animal = Animal.query.get_or_404(animal_id)
+    action = request.form.get('action')
+    
+    if action == 'approve':
+        animal.sponsorship_payment_status = 'success'
+        animal.is_sponsored = True
+        flash(f"Sponsorship payment for {animal.name} approved. Adoption activated!", "success")
+    elif action == 'reject':
+        animal.sponsorship_payment_status = 'failed'
+        animal.is_sponsored = False
+        animal.sponsor_id = None
+        animal.sponsorship_start_date = None
+        animal.sponsorship_end_date = None
+        flash(f"Sponsorship payment for {animal.name} was rejected.", "warning")
+        
+    db.session.commit()
+    return redirect(url_for('main.verify_payments'))
 
 @main.route("/file/<int:file_id>")
 def serve_file(file_id):

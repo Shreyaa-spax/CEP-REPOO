@@ -1,6 +1,6 @@
 from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, SubmitField, BooleanField, FloatField, DateField, SelectField
-from wtforms.validators import DataRequired, Email, Optional, NumberRange, ValidationError
+from wtforms.validators import DataRequired, Email, Optional, NumberRange, ValidationError, InputRequired, Length
 from flask_wtf.file import FileField, FileAllowed
 from datetime import datetime
 
@@ -65,12 +65,28 @@ class AnimalExpenseForm(FlaskForm):
     submit = SubmitField('Log Expense')
 
 class DonationForm(FlaskForm):
-    campaign_id = SelectField('Support a Campaign', coerce=int, validators=[DataRequired()])
+    campaign_id = SelectField('Support a Campaign', coerce=int, validators=[InputRequired()])
     custom_campaign_name = StringField('Custom Campaign Name', validators=[Optional()])
     is_anonymous = BooleanField('Anonymous Donation')
-    donor_name = StringField('Full Name', validators=[Optional()])
-    donor_email = StringField('Email Address', validators=[Optional()])
+    donor_name = StringField('Full Name', validators=[DataRequired()])
+    donor_email = StringField('Email Address', validators=[DataRequired(), Email()])
     amount = FloatField('Donation Amount (₹)', validators=[DataRequired(), NumberRange(min=1, message="Donation amount must be greater than 0")])
-    payment_status = SelectField('Payment Status', choices=[('pending', 'Pending (Webhook/Transfer)'), ('success', 'Success (Manual Verification)'), ('failed', 'Failed')], default='pending')
+    payment_status = SelectField('Payment Status', choices=[('pending', 'Pending (Webhook/Transfer)'), ('success', 'Success (Manual Verification)'), ('failed', 'Failed'), ('offline', 'OFFLINE MONETARY DONATION')], default='pending')
     payment_reference = StringField('Payment Reference/Txn ID', validators=[Optional()])
     submit = SubmitField('Record Donation')
+
+class DonationStep2Form(FlaskForm):
+    payment_method = SelectField('Payment Method', choices=[('UPI', 'UPI Payment'), ('Bank Transfer', 'Bank/Wire Transfer'), ('Cash', 'Cash Drop-off')], validators=[DataRequired()])
+    payment_reference = StringField('Transaction ID / Reference Number', validators=[DataRequired()])
+    submit = SubmitField('Confirm Payment')
+
+class SponsorStep2Form(FlaskForm):
+    payment_method = SelectField('Payment Method', choices=[('UPI', 'UPI Payment'), ('Bank Transfer', 'Bank/Wire Transfer'), ('Cash', 'Cash Drop-off')], validators=[DataRequired()])
+    payment_reference = StringField('Transaction ID / Reference Number', validators=[DataRequired()])
+    submit = SubmitField('Confirm Sponsorship Payment')
+
+class TripBookingForm(FlaskForm):
+    school_name = StringField('School/Organization Name', validators=[DataRequired(), Length(max=150)])
+    contact_email = StringField('Contact Email', validators=[DataRequired(), Email()])
+    preferred_date = DateField('Preferred Date', validators=[DataRequired()])
+    submit = SubmitField('Request Booking')
