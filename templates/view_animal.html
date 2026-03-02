@@ -142,8 +142,8 @@
                     <div
                         class="list-group-item list-group-item-action flex-column align-items-start mb-2 border-0 shadow-sm rounded">
                         <div class="d-flex w-100 justify-content-between">
-                            <small class="text-muted"><i class="far fa-clock"></i> {{ note.date_added.strftime('%Y-%m-%d
-                                %H:%M') }}</small>
+                            <small class="text-muted"><i class="far fa-clock"></i> {{ (note.date_added +
+                                ist_offset).strftime('%d %b %Y, %I:%M %p') }} IST</small>
                         </div>
                         <p class="mb-1 mt-2">{{ note.content }}</p>
                     </div>

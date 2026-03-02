@@ -1,4 +1,4 @@
-{% extends "admin_layout.html" %}
+﻿{% extends "admin_layout.html" %}
 
 {% block title %}Trip Bookings | Admin{% endblock %}
 
@@ -121,7 +121,9 @@
                 </thead>
                 <tbody class="border-top-auto">
                     {% for trip in trips %}
-                    <tr class="trip-row border-bottom transition-all" data-status="{{ trip.status }}">
+                    <tr class="trip-row border-bottom transition-all" data-status="{{ trip.status }}"
+                        data-school="{{ trip.school_name | e }}" data-email="{{ trip.contact_email | e }}"
+                        data-date="{{ trip.preferred_date.strftime('%d %B %Y') }}">
                         <td class="ps-4 py-4">
                             <span class="text-muted fw-bold">#{{ trip.id }}</span>
                         </td>
@@ -222,6 +224,26 @@
 </div>
 
 <style>
+    @keyframes toastSlideIn {
+        from {
+            opacity: 0;
+            transform: translateY(30px) scale(0.95);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    #emailToastPopup #emailToastYes:hover {
+        opacity: 0.88;
+    }
+
+    #emailToastPopup #emailToastSkip:hover {
+        background: #e2e2e2 !important;
+    }
+
     .tracking-wide {
         letter-spacing: 0.05em;
     }
@@ -301,10 +323,169 @@
         });
     }
 
+    // Show Gmail mailto popup after status update
+    function showEmailPopup(orgName, orgEmail, tripDate, newStatus) {
+        const adminEmail = 'bobateharshika@gmail.com';
+
+        let subject, body;
+
+        if (newStatus === 'Approved') {
+            subject = `Your Trip to Our Animal Sanctuary Has Been Approved! 🎉`;
+            body =
+                `Dear ${orgName} Team,
+
+We are delighted to inform you that your request for an educational visit to our Animal Sanctuary has been APPROVED!
+
+📅 Confirmed Visit Date: ${tripDate}
+
+Here are a few things to keep in mind for a smooth experience:
+• Please ensure all participants arrive at least 15 minutes before the scheduled time.
+• Kindly share a contact number for the day of the visit.
+• Photography is welcome — we encourage you to share your experience!
+• Comfortable footwear and casual clothing is recommended.
+
+We look forward to welcoming your group and sharing our work with you.
+
+With warm regards,
+The Team
+Save Speechless Organisation, Nagpur`;
+        } else if (newStatus === 'Completed') {
+            subject = `Thank You for Visiting Our Animal Sanctuary! 🐾`;
+            body =
+                `Dear ${orgName} Team,
+
+Thank you so much for your wonderful visit to our Animal Sanctuary! We hope you had a memorable and enriching experience with our animals.
+
+✅ Visit Date: ${tripDate}
+
+We would love to hear your feedback:
+• How was your overall experience?
+• Any suggestions for improvement?
+• Would you like to schedule another visit?
+
+If you have any photos or moments you'd like to share, feel free to tag us! Your support and awareness mean the world to our animals.
+
+Do consider spreading the word and encouraging others to visit. Together, we can make a difference! 🐾
+
+Warm regards,
+The Team
+Save Speechless Organisation, Nagpur`;
+        } else if (newStatus === 'Rejected') {
+            subject = `Regarding Your Trip Booking Request`;
+            body =
+                `Dear ${orgName} Team,
+
+Thank you for your interest in scheduling an educational visit to our Animal Sanctuary.
+
+We regret to inform you that we are unable to accommodate your requested visit on ${tripDate} at this time. This may be due to limited capacity, scheduling conflicts, or other operational constraints.
+
+We sincerely apologise for any inconvenience this may cause.
+
+We warmly encourage you to:
+• Re-submit a booking request for a future date via our website.
+• Reach out to us directly if you have any questions.
+
+We hope to welcome you and your group in the near future!
+
+With regrets,
+The Team
+Save Speechless Organisation, Nagpur`;
+        } else {
+            subject = `Update on Your Trip Booking`;
+            body =
+                `Dear ${orgName} Team,
+
+We wanted to inform you that your trip booking scheduled for ${tripDate} has been moved back to Pending status for review.
+
+Our team will contact you shortly to confirm the details or suggest an alternative date.
+
+We apologise for any inconvenience and appreciate your patience.
+
+Warm regards,
+The Team
+Save Speechless Organisation, Nagpur`;
+        }
+
+        const mailtoUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(orgEmail)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+        // Remove any existing popup
+        const existing = document.getElementById('emailToastPopup');
+        if (existing) existing.remove();
+
+        const toast = document.createElement('div');
+        toast.id = 'emailToastPopup';
+        toast.innerHTML = `
+            <div style="display:flex;align-items:flex-start;gap:14px;">
+                <div style="font-size:2rem;line-height:1;">✉️</div>
+                <div style="flex:1;">
+                    <p style="margin:0 0 4px;font-weight:700;font-size:0.95rem;color:#1a1a2e;">Send confirmation email?</p>
+                    <p style="margin:0 0 14px;font-size:0.82rem;color:#555;line-height:1.4;">Send a pre-written email to <strong>${orgName}</strong> about this status update.</p>
+                    <div style="display:flex;gap:10px;">
+                        <button id="emailToastYes" style="flex:1;padding:8px 0;background:linear-gradient(135deg,#4285F4,#34a853);color:#fff;border:none;border-radius:8px;font-size:0.82rem;font-weight:600;cursor:pointer;transition:opacity .18s;">📬 Yes, Open Gmail</button>
+                        <button id="emailToastSkip" style="flex:1;padding:8px 0;background:#f0f0f0;color:#555;border:none;border-radius:8px;font-size:0.82rem;font-weight:600;cursor:pointer;transition:background .18s;">Skip</button>
+                    </div>
+                </div>
+            </div>`;
+
+        Object.assign(toast.style, {
+            position: 'fixed',
+            bottom: '28px',
+            right: '28px',
+            zIndex: '9999',
+            background: '#ffffff',
+            border: '1px solid #e3e8f0',
+            borderRadius: '16px',
+            boxShadow: '0 8px 32px rgba(0,0,0,0.14)',
+            padding: '20px 22px',
+            maxWidth: '360px',
+            minWidth: '300px',
+            animation: 'toastSlideIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both'
+        });
+
+        document.body.appendChild(toast);
+
+        document.getElementById('emailToastYes').onclick = () => {
+            window.open(mailtoUrl, '_blank');
+            toast.remove();
+            window.location.reload();
+        };
+        document.getElementById('emailToastSkip').onclick = () => {
+            toast.remove();
+            window.location.reload();
+        };
+
+        // Auto-dismiss after 20 seconds
+        setTimeout(() => {
+            if (document.getElementById('emailToastPopup')) {
+                toast.remove();
+                window.location.reload();
+            }
+        }, 20000);
+    }
+
     // API Status Update Call
     function updateStatus(tripId, newStatus) {
-        if (!confirm(`Are you sure you want to change this trip's status to ${newStatus}?`)) {
-            return;
+        showConfirmDialog(
+            `Change this trip's status to <strong>${newStatus}</strong>?`,
+            function () { _doUpdateStatus(tripId, newStatus); },
+            { title: 'Confirm Status Change', okLabel: newStatus, icon: '🔄' }
+        );
+    }
+
+    function _doUpdateStatus(tripId, newStatus) {
+
+        // Read org info from the row's data-* attributes
+        let orgName = '', orgEmail = '', tripDate = '';
+        const clickedRow = [...document.querySelectorAll('tr.trip-row')].find(r =>
+            [...r.querySelectorAll('button')].some(b =>
+                b.getAttribute('onclick')?.includes(`(${tripId},`) || b.getAttribute('onclick')?.includes(`(${tripId} ,`)
+            )
+        );
+
+        if (clickedRow) {
+            orgName = clickedRow.dataset.school || '';
+            orgEmail = clickedRow.dataset.email || '';
+            tripDate = clickedRow.dataset.date || '';
         }
 
         // Send async POST request to the backend endpoint
@@ -318,15 +499,18 @@
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    // Reload the page to refresh the stats and table seamlessly
-                    window.location.reload();
+                    if ((newStatus === 'Approved' || newStatus === 'Completed' || newStatus === 'Rejected' || newStatus === 'Pending') && orgEmail) {
+                        showEmailPopup(orgName, orgEmail, tripDate, newStatus);
+                    } else {
+                        window.location.reload();
+                    }
                 } else {
-                    alert('Error updating status: ' + data.message);
+                    showAdminAlert('Error updating status: ' + data.message);
                 }
             })
             .catch(error => {
                 console.error('Error:', error);
-                alert('A network error occurred while updating the trip booking.');
+                showAdminAlert('A network error occurred while updating the trip booking.');
             });
     }
 </script>

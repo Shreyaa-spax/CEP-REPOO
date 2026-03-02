@@ -23,6 +23,14 @@
                 href="{{ url_for('main.animals') }}">
                 <i class="fas fa-dog me-2"></i>Animals
             </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.admin_qr_generator', 'main.generate_animal_qr'] %}active{% endif %}"
+                href="{{ url_for('main.admin_qr_generator') }}">
+                <i class="fas fa-qrcode me-2"></i>QR Generator
+            </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.admin_animal_locations'] %}active{% endif %}"
+                href="{{ url_for('main.admin_animal_locations') }}">
+                <i class="fas fa-map-marked-alt me-2"></i>Animal Locations
+            </a>
             <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.virtual_adoption'] %}active{% endif %}"
                 href="{{ url_for('main.virtual_adoption') }}">
                 <i class="fas fa-paw me-2"></i>Virtual Adoption
@@ -97,8 +105,189 @@
 {% endblock %}
 
 {% block scripts %}
+<style>
+    .admin-dialog-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        background: rgba(0, 0, 0, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: adminFadeIn .18s ease;
+    }
+
+    .admin-dialog-box {
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 12px 48px rgba(0, 0, 0, 0.18);
+        padding: 28px 30px;
+        max-width: 420px;
+        width: 90%;
+        animation: adminSlideUp .22s cubic-bezier(.34, 1.56, .64, 1);
+    }
+
+    .admin-dialog-box .dialog-icon {
+        font-size: 2rem;
+        margin-bottom: 10px;
+    }
+
+    .admin-dialog-box p {
+        margin: 0 0 20px;
+        color: #444;
+        font-size: .93rem;
+        line-height: 1.5;
+    }
+
+    .admin-dialog-box .dialog-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+    }
+
+    .admin-dialog-box .dialog-actions button {
+        padding: 8px 22px;
+        border: none;
+        border-radius: 8px;
+        font-size: .88rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity .15s;
+    }
+
+    .admin-dialog-box .dialog-actions button:hover {
+        opacity: .85;
+    }
+
+    .btn-confirm-ok {
+        background: #dc3545;
+        color: #fff;
+    }
+
+    .btn-confirm-cancel {
+        background: #f0f0f0;
+        color: #555;
+    }
+
+    .btn-alert-ok {
+        background: #0d6efd;
+        color: #fff;
+    }
+
+    .admin-alert-toast {
+        position: fixed;
+        top: 24px;
+        right: 24px;
+        z-index: 10001;
+        min-width: 280px;
+        max-width: 380px;
+        padding: 16px 20px;
+        border-radius: 12px;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        box-shadow: 0 6px 28px rgba(0, 0, 0, 0.14);
+        animation: adminSlideDown .25s cubic-bezier(.34, 1.56, .64, 1);
+        color: #fff;
+        font-size: .9rem;
+        font-weight: 500;
+        line-height: 1.4;
+    }
+
+    .admin-alert-toast .toast-close {
+        margin-left: auto;
+        background: none;
+        border: none;
+        color: inherit;
+        cursor: pointer;
+        font-size: 1rem;
+        opacity: .75;
+        padding: 0;
+    }
+
+    .admin-alert-toast .toast-close:hover {
+        opacity: 1;
+    }
+
+    @keyframes adminFadeIn {
+        from {
+            opacity: 0
+        }
+
+        to {
+            opacity: 1
+        }
+    }
+
+    @keyframes adminSlideUp {
+        from {
+            opacity: 0;
+            transform: translateY(24px) scale(.96)
+        }
+
+        to {
+            opacity: 1;
+            transform: none
+        }
+    }
+
+    @keyframes adminSlideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-20px) scale(.96)
+        }
+
+        to {
+            opacity: 1;
+            transform: none
+        }
+    }
+</style>
 <script>
-    // Simple toggle for sidebar (can be enhanced in JS)
+    /* showConfirmDialog — replaces browser confirm() */
+    function showConfirmDialog(message, onConfirm, options) {
+        options = options || {};
+        var title = options.title || 'Are you sure?';
+        var okLabel = options.okLabel || 'Confirm';
+        var okClass = options.okClass || 'btn-confirm-ok';
+        var cancelLabel = options.cancelLabel || 'Cancel';
+        var icon = options.icon || '⚠️';
+
+        var overlay = document.createElement('div');
+        overlay.className = 'admin-dialog-overlay';
+        overlay.innerHTML =
+            '<div class="admin-dialog-box">' +
+            '<div class="dialog-icon">' + icon + '</div>' +
+            '<h6 style="font-weight:700;margin:0 0 8px;color:#1a1a2e;">' + title + '</h6>' +
+            '<p>' + message + '</p>' +
+            '<div class="dialog-actions">' +
+            '<button class="btn-confirm-cancel" id="adminDialogCancel">' + cancelLabel + '</button>' +
+            '<button class="' + okClass + '" id="adminDialogOk">' + okLabel + '</button>' +
+            '</div>' +
+            '</div>';
+        document.body.appendChild(overlay);
+        overlay.querySelector('#adminDialogOk').onclick = function () { overlay.remove(); onConfirm(); };
+        overlay.querySelector('#adminDialogCancel').onclick = function () { overlay.remove(); };
+        overlay.addEventListener('click', function (e) { if (e.target === overlay) overlay.remove(); });
+    }
+
+    /* showAdminAlert — replaces browser alert() */
+    function showAdminAlert(message, type) {
+        type = type || 'danger';
+        var palette = { danger: { bg: '#dc3545', icon: '❌' }, warning: { bg: '#fd7e14', icon: '⚠️' }, success: { bg: '#198754', icon: '✅' }, info: { bg: '#0dcaf0', icon: 'ℹ️' } };
+        var p = palette[type] || palette.danger;
+        var existing = document.getElementById('adminAlertToast');
+        if (existing) existing.remove();
+        var toast = document.createElement('div');
+        toast.id = 'adminAlertToast';
+        toast.className = 'admin-alert-toast';
+        toast.style.background = p.bg;
+        toast.innerHTML = '<span style="font-size:1.2rem;">' + p.icon + '</span><span>' + message + '</span><button class="toast-close" onclick="this.parentElement.remove()">✕</button>';
+        document.body.appendChild(toast);
+        setTimeout(function () { var t = document.getElementById('adminAlertToast'); if (t) t.remove(); }, 5000);
+    }
+
+    // Sidebar toggle
     document.getElementById("sidebarToggle").addEventListener("click", function (e) {
         e.preventDefault();
         document.getElementById("wrapper").classList.toggle("toggled");

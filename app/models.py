@@ -180,6 +180,9 @@ class Animal(db.Model):
     monthly_cost = db.Column(db.Float, nullable=False)
     image_file = db.Column(db.Integer, nullable=True)
     location_found = db.Column(db.String(200), nullable=True)
+    latitude = db.Column(db.Float, nullable=True)
+    longitude = db.Column(db.Float, nullable=True)
+    location_update_time = db.Column(db.DateTime, nullable=True)
     is_available_for_adoption = db.Column(db.Boolean, default=False)
     is_sponsored = db.Column(db.Boolean, default=False)
     sponsorship_payment_status = db.Column(db.String(50), nullable=True) # pending, success

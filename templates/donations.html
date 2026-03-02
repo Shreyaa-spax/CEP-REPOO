@@ -71,7 +71,7 @@
                             <form action="{{ url_for('main.verify_donation', donation_id=donation.id) }}" method="POST"
                                 class="d-inline">
                                 <button type="submit" class="btn btn-sm btn-outline-success"
-                                    onclick="return confirm('Verify this donation as successfully received?')">Verify</button>
+                                    data-confirm-verify="true">Verify</button>
                             </form>
                             {% else %}
                             <span class="text-muted small">Locked</span>
@@ -115,4 +115,21 @@
     </nav>
     {% endif %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    document.querySelectorAll('[data-confirm-verify]').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            var form = btn.closest('form');
+            showConfirmDialog(
+                'Mark this donation as <strong>successfully received</strong>?',
+                function () { form.submit(); },
+                { title: 'Verify Donation', okLabel: 'Yes, Verify', okClass: 'btn-alert-ok', icon: '✅', cancelLabel: 'Cancel' }
+            );
+        });
+    });
+</script>
 {% endblock %}

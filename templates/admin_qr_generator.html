@@ -1,0 +1,214 @@
+{% extends "admin_layout.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="fas fa-qrcode text-primary me-2"></i>Animal QR Generator</h2>
+        <p class="text-muted mb-0">Generate a scannable QR code for any animal. Public users scan it to view the
+            animal's profile and share its GPS location with you.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left: Selector Panel -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0 rounded-3">
+            <div class="card-header bg-primary text-white rounded-top-3 py-3">
+                <h5 class="mb-0 fw-semibold"><i class="fas fa-dog me-2"></i>Select an Animal</h5>
+            </div>
+            <div class="card-body p-4">
+                {% if animals %}
+                <div class="mb-3">
+                    <label for="animalSelect" class="form-label fw-semibold">Choose Animal</label>
+                    <select class="form-select form-select-lg" id="animalSelect">
+                        <option value="" disabled selected>-- Select an animal --</option>
+                        {% for animal in animals %}
+                        <option value="{{ animal.id }}" data-name="{{ animal.name }}">
+                            #{{ animal.id }} — {{ animal.name }}
+                            {% if animal.location_found %} ({{ animal.location_found }}){% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button id="generateBtn" class="btn btn-primary btn-lg w-100 mt-2" disabled>
+                    <i class="fas fa-qrcode me-2"></i>Generate QR Code
+                </button>
+
+                <!-- Public URL preview -->
+                <div id="urlPreview" class="mt-3 d-none">
+                    <label class="form-label fw-semibold text-muted small">Public URL encoded in QR</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control form-control-sm font-monospace" id="publicUrlText"
+                            readonly>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="copyUrl()" title="Copy URL">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+                {% else %}
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>No animals in the database yet.
+                    <a href="{{ url_for('main.new_animal') }}" class="alert-link">Add an animal</a> first.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- How it works card -->
+        <div class="card border-0 bg-light mt-4 rounded-3">
+            <div class="card-body p-4">
+                <h6 class="fw-bold mb-3"><i class="fas fa-info-circle text-info me-2"></i>How It Works</h6>
+                <ol class="mb-0 ps-3 text-muted small" style="line-height: 2;">
+                    <li>Select an animal from the dropdown</li>
+                    <li>Click <strong>Generate QR Code</strong></li>
+                    <li>Download and print / share the QR</li>
+                    <li>When someone spots the animal on the street, they scan the QR</li>
+                    <li>They see the animal's profile and tap <strong>Share My Location</strong></li>
+                    <li>The animal's coordinates are instantly updated in your database</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: QR Display Panel -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 rounded-3 h-100">
+            <div class="card-header bg-white border-bottom py-3 rounded-top-3">
+                <h5 class="mb-0 fw-semibold"><i class="fas fa-image text-secondary me-2"></i>Generated QR Code</h5>
+            </div>
+            <div class="card-body p-4 d-flex flex-column align-items-center justify-content-center" id="qrPanel">
+
+                <!-- Placeholder state -->
+                <div id="qrPlaceholder" class="text-center text-muted py-5">
+                    <i class="fas fa-qrcode fa-5x mb-3 opacity-25"></i>
+                    <p class="fs-5">Your QR code will appear here</p>
+                    <p class="small">Select an animal and click Generate</p>
+                </div>
+
+                <!-- Loading state -->
+                <div id="qrLoading" class="text-center text-muted py-5 d-none">
+                    <div class="spinner-border text-primary mb-3" style="width:3rem; height:3rem;"></div>
+                    <p class="fs-5">Generating QR code...</p>
+                </div>
+
+                <!-- QR Result -->
+                <div id="qrResult" class="text-center d-none w-100">
+                    <div class="bg-white border rounded-3 p-3 d-inline-block shadow-sm mb-4">
+                        <img id="qrImage" src="" alt="QR Code" class="img-fluid rounded"
+                            style="max-width:280px; max-height:280px;">
+                    </div>
+
+                    <div class="mb-3">
+                        <span class="badge bg-success fs-6 px-3 py-2">
+                            <i class="fas fa-check-circle me-2"></i><span id="qrAnimalName"></span>
+                        </span>
+                    </div>
+
+                    <div class="d-flex gap-2 justify-content-center flex-wrap">
+                        <a id="downloadBtn" href="#" download="animal_qr.png" class="btn btn-success btn-lg px-4">
+                            <i class="fas fa-download me-2"></i>Download PNG
+                        </a>
+                        <button onclick="printQR()" class="btn btn-outline-secondary btn-lg px-4">
+                            <i class="fas fa-print me-2"></i>Print
+                        </button>
+                        <a id="openProfileBtn" href="#" target="_blank" class="btn btn-outline-primary btn-lg px-4">
+                            <i class="fas fa-external-link-alt me-2"></i>Preview Page
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    const select = document.getElementById('animalSelect');
+    const generateBtn = document.getElementById('generateBtn');
+    const qrPlaceholder = document.getElementById('qrPlaceholder');
+    const qrLoading = document.getElementById('qrLoading');
+    const qrResult = document.getElementById('qrResult');
+    const qrImage = document.getElementById('qrImage');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const openProfileBtn = document.getElementById('openProfileBtn');
+    const urlPreview = document.getElementById('urlPreview');
+    const publicUrlText = document.getElementById('publicUrlText');
+
+    const baseOrigin = window.location.origin;
+
+    select.addEventListener('change', function () {
+        generateBtn.disabled = !this.value;
+        if (this.value) {
+            const publicUrl = `${baseOrigin}/scan/${this.value}`;
+            publicUrlText.value = publicUrl;
+            urlPreview.classList.remove('d-none');
+        } else {
+            urlPreview.classList.add('d-none');
+        }
+    });
+
+    generateBtn.addEventListener('click', function () {
+        const animalId = select.value;
+        if (!animalId) return;
+        const animalName = select.options[select.selectedIndex].dataset.name;
+
+        // Show loading
+        qrPlaceholder.classList.add('d-none');
+        qrResult.classList.add('d-none');
+        qrLoading.classList.remove('d-none');
+
+        fetch(`/admin/qr/${animalId}`)
+            .then(response => {
+                if (!response.ok) throw new Error('Failed to generate QR');
+                return response.blob();
+            })
+            .then(blob => {
+                const blobUrl = URL.createObjectURL(blob);
+                qrImage.src = blobUrl;
+
+                // Setup download
+                downloadBtn.href = blobUrl;
+                downloadBtn.download = `QR_${animalName.replace(/\s+/g, '_')}.png`;
+
+                // Setup preview link
+                const publicUrl = `${baseOrigin}/scan/${animalId}`;
+                openProfileBtn.href = publicUrl;
+
+                document.getElementById('qrAnimalName').textContent = animalName;
+
+                qrLoading.classList.add('d-none');
+                qrResult.classList.remove('d-none');
+            })
+            .catch(err => {
+                qrLoading.classList.add('d-none');
+                qrPlaceholder.classList.remove('d-none');
+                showAdminAlert('Error generating QR code: ' + err.message, 'danger');
+            });
+    });
+
+    function copyUrl() {
+        publicUrlText.select();
+        document.execCommand('copy');
+        const btn = event.currentTarget;
+        btn.innerHTML = '<i class="fas fa-check text-success"></i>';
+        setTimeout(() => { btn.innerHTML = '<i class="fas fa-copy"></i>'; }, 1500);
+    }
+
+    function printQR() {
+        const img = document.getElementById('qrImage');
+        if (!img.src || img.src === window.location.href) return;
+        const win = window.open('', '_blank');
+        win.document.write(`
+            <html><head><title>QR Code</title><style>
+            body { display:flex; justify-content:center; align-items:center; min-height:100vh; margin:0; }
+            img { max-width:400px; }
+            </style></head><body><img src="${img.src}"><script>window.onload=function(){window.print();window.close();}<\/script></body></html>
+        `);
+        win.document.close();
+    }
+</script>
+{% endblock %}

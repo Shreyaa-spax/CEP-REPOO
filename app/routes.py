@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request, send_file, session
+from flask import Blueprint, render_template, redirect, url_for, flash, request, send_file, session, jsonify, Response
 from flask_login import login_required, current_user
 from app.models import Campaign, Expense, Donation, Animal, Sponsor, UploadedFile, Donor, AnimalExpense, AnimalNote
 from app.forms import CampaignForm, ExpenseForm, AnimalForm, SponsorForm, DonationForm, AnimalExpenseForm, AnimalNoteForm
@@ -193,6 +193,22 @@ def update_trip_status(trip_id):
         db.session.commit()
         return {'success': True, 'message': f'Trip status updated to {new_status}'}
     return {'success': False, 'message': 'Invalid status'}, 400
+
+@main.route("/donate")
+def public_donate_direct():
+    """Shortcut: find or create General Fund campaign and redirect to the donation form."""
+    general_fund = Campaign.query.filter_by(title='General Fund').first()
+    if not general_fund:
+        general_fund = Campaign(
+            title="General Fund",
+            description="Unrestricted donations not tied to a specific campaign.",
+            category="General",
+            target_amount=1000000.0,
+            is_complete=False
+        )
+        db.session.add(general_fund)
+        db.session.commit()
+    return redirect(url_for('main.public_record_donation', campaign_id=general_fund.id))
 
 @main.route("/public_donate/<int:campaign_id>", methods=['GET', 'POST'])
 def public_record_donation(campaign_id):
@@ -769,4 +785,106 @@ def view_animal(animal_id):
         flash('Animal expense logged successfully!', 'success')
         return redirect(url_for('main.view_animal', animal_id=animal.id))
         
-    return render_template('view_animal.html', title=animal.name, animal=animal, expense_form=expense_form, note_form=note_form)
+    return render_template('view_animal.html', title=animal.name, animal=animal, expense_form=expense_form, note_form=note_form, ist_offset=timedelta(hours=5, minutes=30))
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# QR GENERATOR (Admin)
+# ──────────────────────────────────────────────────────────────────────────────
+
+@main.route("/admin/qr-generator")
+@login_required
+def admin_qr_generator():
+    animals_list = Animal.query.order_by(Animal.name).all()
+    return render_template('admin_qr_generator.html', title='QR Generator', animals=animals_list)
+
+
+@main.route("/admin/qr/<int:animal_id>")
+@login_required
+def generate_animal_qr(animal_id):
+    """Returns a QR code PNG image for the given animal's public profile URL."""
+    import qrcode
+    import io as _io
+
+    from flask import current_app
+    animal = Animal.query.get_or_404(animal_id)
+    base_url = current_app.config.get('BASE_URL', request.host_url.rstrip('/'))
+    public_url = base_url + url_for('main.public_animal_profile', animal_id=animal.id)
+
+
+    qr = qrcode.QRCode(
+        version=1,
+        error_correction=qrcode.constants.ERROR_CORRECT_H,
+        box_size=10,
+        border=4,
+    )
+    qr.add_data(public_url)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="#1a1a2e", back_color="white")
+
+    buf = _io.BytesIO()
+    img.save(buf, format='PNG')
+    buf.seek(0)
+
+    return Response(
+        buf.getvalue(),
+        mimetype='image/png',
+        headers={
+            'Content-Disposition': f'inline; filename="qr_{animal.name.replace(" ", "_")}.png"',
+            'Cache-Control': 'no-cache'
+        }
+    )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# PUBLIC ANIMAL PROFILE (QR landing page)
+# ──────────────────────────────────────────────────────────────────────────────
+
+@main.route("/scan/<int:animal_id>")
+def public_animal_profile(animal_id):
+    """Public profile page for a specific animal — accessible via QR code scan."""
+    animal = Animal.query.get_or_404(animal_id)
+    return render_template('public_animal_profile.html', title=animal.name, animal=animal)
+
+
+@main.route("/scan/<int:animal_id>/update-location", methods=['POST'])
+def update_animal_location(animal_id):
+    """Accepts JSON {lat, lng} from public user and overwrites animal's GPS coordinates."""
+    animal = Animal.query.get_or_404(animal_id)
+    data = request.get_json(silent=True)
+
+    if not data or 'lat' not in data or 'lng' not in data:
+        return jsonify({'success': False, 'message': 'Missing lat/lng fields.'}), 400
+
+    try:
+        lat = float(data['lat'])
+        lng = float(data['lng'])
+    except (ValueError, TypeError):
+        return jsonify({'success': False, 'message': 'Invalid coordinates.'}), 400
+
+    if not (-90 <= lat <= 90) or not (-180 <= lng <= 180):
+        return jsonify({'success': False, 'message': 'Coordinates out of valid range.'}), 400
+
+    animal.latitude = lat
+    animal.longitude = lng
+    animal.location_update_time = datetime.utcnow()
+    db.session.commit()
+
+    return jsonify({'success': True, 'message': f'Location for {animal.name} updated successfully.'})
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# ADMIN ANIMAL LOCATION TRACKER
+# ──────────────────────────────────────────────────────────────────────────────
+
+@main.route("/admin/animal-locations")
+@login_required
+def admin_animal_locations():
+    """Admin page showing all animals with GPS coordinates, sorted by most recently updated."""
+    located_animals = (
+        Animal.query
+        .filter(Animal.latitude.isnot(None), Animal.longitude.isnot(None))
+        .order_by(Animal.location_update_time.desc())
+        .all()
+    )
+    return render_template('admin_animal_locations.html', title='Animal Location Tracker', animals=located_animals)
