@@ -1,6 +1,6 @@
 from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, SubmitField, BooleanField, FloatField, DateField, SelectField
-from wtforms.validators import DataRequired, Email, Optional, NumberRange, ValidationError, InputRequired, Length
+from wtforms.validators import DataRequired, Email, Optional, NumberRange, ValidationError, InputRequired, Length, EqualTo
 from flask_wtf.file import FileField, FileAllowed
 from datetime import datetime
 
@@ -90,3 +90,24 @@ class TripBookingForm(FlaskForm):
     contact_email = StringField('Contact Email', validators=[DataRequired(), Email()])
     preferred_date = DateField('Preferred Date', validators=[DataRequired()])
     submit = SubmitField('Request Booking')
+
+class UpdatePasswordForm(FlaskForm):
+    old_password = PasswordField('Current Password', validators=[DataRequired()])
+    new_password = PasswordField('New Password', validators=[DataRequired(), Length(min=6)])
+    confirm_password = PasswordField('Confirm New Password', validators=[DataRequired(), EqualTo('new_password', message='Passwords must match')])
+    submit = SubmitField('Update Password')
+
+class RequestResetForm(FlaskForm):
+    email = StringField('Account Email', validators=[DataRequired(), Email()])
+    submit = SubmitField('Request Password Reset')
+
+    def validate_email(self, email):
+        from app.models import Admin
+        admin = Admin.query.filter_by(email=email.data).first()
+        if admin is None:
+            raise ValidationError('There is no account with that email. You must contact the system architect.')
+
+class ResetPasswordForm(FlaskForm):
+    password = PasswordField('New Password', validators=[DataRequired(), Length(min=6)])
+    confirm_password = PasswordField('Confirm Password', validators=[DataRequired(), EqualTo('password', message='Passwords must match')])
+    submit = SubmitField('Reset Password')

@@ -1,0 +1,50 @@
+import smtplib
+from email.message import EmailMessage
+import os
+
+def get_smtp_config():
+    """Retrieve SMTP configuration from environment variables."""
+    server = os.environ.get('MAIL_SERVER', 'smtp.gmail.com')
+    port = int(os.environ.get('MAIL_PORT', 587))
+    use_tls = os.environ.get('MAIL_USE_TLS', 'True').lower() in ('true', '1', 't', 'yes', 'y')
+    username = os.environ.get('MAIL_USERNAME')
+    password = os.environ.get('MAIL_PASSWORD')
+    default_sender = os.environ.get('MAIL_DEFAULT_SENDER', username)
+    return server, port, use_tls, username, password, default_sender
+
+def send_email(to_email, subject, text_body, html_body=None):
+    """Sends an email using the EmailMessage API."""
+    server, port, use_tls, username, password, default_sender = get_smtp_config()
+    
+    if not username or not password:
+        print("Warning: Email discarded. MAIL_USERNAME and/or MAIL_PASSWORD are not set in the .env file.")
+        return False
+
+    msg = EmailMessage()
+    msg['Subject'] = subject
+    msg['From'] = default_sender
+    
+    if isinstance(to_email, list):
+        msg['To'] = ", ".join(to_email)
+    else:
+        msg['To'] = to_email
+
+    # Set the fallback text content
+    msg.set_content(text_body)
+
+    # Attach the HTML version if provided
+    if html_body:
+        msg.add_alternative(html_body, subtype='html')
+
+    try:
+        with smtplib.SMTP(server, port) as smtp:
+            if use_tls:
+                smtp.starttls()
+            smtp.login(username, password)
+            smtp.send_message(msg)
+            
+        print(f"Email sent successfully 🚀 to {to_email}")
+        return True
+    except Exception as e:
+        print(f"Failed to send email to {to_email}. Error: {str(e)}")
+        return False
