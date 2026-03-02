@@ -4,7 +4,7 @@
 
 {% block content %}
 <header class="masthead pb-5 pt-5"
-    style="background: linear-gradient(135deg, rgba(20,33,61,0.85), rgba(43,65,98,0.8)), url('{{ url_for('static', filename='img/default_campaign.jpg') }}') no-repeat center center scroll; background-size: cover; padding-top: 10.5rem; padding-bottom: 6rem; min-height: 60vh; display: flex; align-items: center; margin-top: 76px;">
+    style="background: linear-gradient(135deg, rgba(20,33,61,0.85), rgba(43,65,98,0.8)), url('{{ url_for('static', filename='img/default_campaign.jpg') }}') no-repeat center center scroll; background-size: cover; padding-top: 10.5rem; padding-bottom: 6rem; min-height: 60vh; display: flex; align-items: center">
     <div class="container px-4 px-lg-5 text-center text-white">
         <i class="fas fa-bus-alt fa-3x text-primary mb-3 icon-shadow opacity-75"></i>
         <h1 class="font-weight-bold text-white mb-3 display-4">Schedule a Visit</h1>
@@ -41,23 +41,50 @@
                     <h3 class="fw-bold mb-4">Book a Slot for Your School</h3>
                     <p class="text-white-50 mb-4">Trips are available on Tuesdays and Thursdays. Recommended for ages
                         8+. Max group size of 30 students.</p>
-                    <form>
+                    <form method="POST" action="">
+                        {{ form.hidden_tag() }}
                         <div class="form-floating mb-3">
-                            <input type="text" class="form-control" id="schoolName"
-                                placeholder="School/Organization Name">
-                            <label for="schoolName" class="text-muted">School/Organization Name</label>
+                            {% if form.school_name.errors %}
+                            {{ form.school_name(class="form-control is-invalid", placeholder="School/Organization Name")
+                            }}
+                            <div class="invalid-feedback d-block text-start">
+                                {% for error in form.school_name.errors %}
+                                <span>{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            {{ form.school_name(class="form-control", placeholder="School/Organization Name") }}
+                            {% endif %}
+                            {{ form.school_name.label(class="text-muted") }}
                         </div>
                         <div class="form-floating mb-3">
-                            <input type="email" class="form-control" id="contactEmail" placeholder="Contact Email">
-                            <label for="contactEmail" class="text-muted">Contact Email</label>
+                            {% if form.contact_email.errors %}
+                            {{ form.contact_email(class="form-control is-invalid", placeholder="Contact Email") }}
+                            <div class="invalid-feedback d-block text-start">
+                                {% for error in form.contact_email.errors %}
+                                <span>{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            {{ form.contact_email(class="form-control", placeholder="Contact Email") }}
+                            {% endif %}
+                            {{ form.contact_email.label(class="text-muted") }}
                         </div>
                         <div class="form-floating mb-4">
-                            <input type="date" class="form-control" id="preferredDate" placeholder="Preferred Date">
-                            <label for="preferredDate" class="text-muted">Preferred Date</label>
+                            {% if form.preferred_date.errors %}
+                            {{ form.preferred_date(class="form-control is-invalid", placeholder="Preferred Date",
+                            type="date") }}
+                            <div class="invalid-feedback d-block text-start">
+                                {% for error in form.preferred_date.errors %}
+                                <span>{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            {{ form.preferred_date(class="form-control", placeholder="Preferred Date", type="date") }}
+                            {% endif %}
+                            {{ form.preferred_date.label(class="text-muted") }}
                         </div>
-                        <button type="button" class="btn btn-primary btn-lg rounded-pill w-100 fw-bold shadow"
-                            onclick="alert('Thank you! This feature is coming soon to the public pipeline. Please email us directly for now.')">Request
-                            Booking</button>
+                        {{ form.submit(class="btn btn-primary btn-lg rounded-pill w-100 fw-bold shadow") }}
                     </form>
                 </div>
             </div>

@@ -1,0 +1,273 @@
+{% extends "admin_layout.html" %}
+
+{% block title %}Payment Ledger | Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 w-100">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="h3 mb-0 text-gray-800"><i class="fas fa-file-invoice-dollar text-success me-2"></i>Successful Payment
+            Ledger
+        </h2>
+    </div>
+
+    <!-- Filters Section -->
+    <div class="card shadow-sm border-0 mb-4 rounded-4">
+        <div class="card-body p-4 bg-light rounded-4">
+            <h5 class="fw-bold mb-3"><i class="fas fa-filter text-secondary me-2"></i>Filter Ledger</h5>
+            <div class="row g-3 mb-3">
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase mb-1">Start Date</label>
+                    <input type="date" id="dateStartFilter" class="form-control shadow-sm border-0">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase mb-1">End Date</label>
+                    <input type="date" id="dateEndFilter" class="form-control shadow-sm border-0">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase mb-1">Status</label>
+                    <select id="statusFilter" class="form-select shadow-sm border-0">
+                        <option value="all">Any Status</option>
+                        <option value="success">Success</option>
+                        <option value="pending">Pending</option>
+                        <option value="failed">Failed / Rejected</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase mb-1">Transaction Type</label>
+                    <select id="typeFilter" class="form-select shadow-sm border-0">
+                        <option value="all">All Types</option>
+                        <option value="donation">Campaign Donations</option>
+                        <option value="sponsorship">Virtual Adoptions</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row g-3 align-items-center">
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase mb-1">Payment Method</label>
+                    <select id="methodFilter" class="form-select shadow-sm border-0">
+                        <option value="all">Any Method</option>
+                        <option value="UPI">UPI</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Cash">Cash / Offline</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold text-muted text-uppercase mb-1">Min Amount</label>
+                    <div class="input-group shadow-sm border-0">
+                        <span class="input-group-text border-0 bg-white text-muted">₹</span>
+                        <input type="number" id="minAmountFilter" class="form-control border-0" placeholder="0">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold text-muted text-uppercase mb-1">Max Amount</label>
+                    <div class="input-group shadow-sm border-0">
+                        <span class="input-group-text border-0 bg-white text-muted">₹</span>
+                        <input type="number" id="maxAmountFilter" class="form-control border-0" placeholder="Any">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase mb-1">Search Anything</label>
+                    <input type="text" id="searchInput" class="form-control shadow-sm border-0"
+                        placeholder="ID, Name, Target, Reference...">
+                </div>
+                <div class="col-md-2 mt-auto d-flex gap-2">
+                    <button class="btn btn-secondary shadow-sm fw-bold px-3" onclick="resetFilters()"
+                        title="Reset Filters"><i class="fas fa-undo"></i></button>
+                    <button class="btn btn-success w-100 shadow-sm fw-bold" onclick="applyFilters()">Filter</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Table -->
+    <div class="card shadow border-0 rounded-4 overflow-hidden">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped align-middle mb-0" id="verifyTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th scope="col" class="py-3 px-4">Date</th>
+                            <th scope="col" class="py-3">Type</th>
+                            <th scope="col" class="py-3">Status</th>
+                            <th scope="col" class="py-3">Donor / Sponsor</th>
+                            <th scope="col" class="py-3">Target</th>
+                            <th scope="col" class="py-3">Method & Reference</th>
+                            <th scope="col" class="py-3 text-end px-4">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Campaign Donations -->
+                        {% for d in donations %}
+                        <tr class="transaction-row" data-type="donation"
+                            data-method="{{ (d.payment_method or 'Cash').lower() }}"
+                            data-status="{{ d.payment_status }}" data-date="{{ d.timestamp.strftime('%Y-%m-%d') }}"
+                            data-amount="{{ d.amount }}">
+                            <td class="px-4 text-muted small">{{ d.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td><span class="badge bg-primary rounded-pill px-3 py-2">Donation</span></td>
+                            <td>
+                                {% if d.payment_status == 'success' %}
+                                <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Success</span>
+                                {% elif d.payment_status == 'pending' %}
+                                <span class="badge bg-warning text-dark"><i class="fas fa-clock me-1"></i>Pending</span>
+                                {% else %}
+                                <span class="badge bg-danger"><i class="fas fa-times-circle me-1"></i>Failed</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="fw-bold">{{ d.donor_name }}</div>
+                                <div class="text-muted small">{{ d.donor_email }}</div>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('main.view_campaign', campaign_id=d.campaign_id) }}"
+                                    class="text-decoration-none fw-bold text-dark">{{ d.campaign.title[:20] }}...</a>
+                            </td>
+                            <td>
+                                <div><span class="badge bg-secondary mb-1">{{ d.payment_method or 'Cash' }}</span></div>
+                                {% if d.payment_reference %}
+                                <code
+                                    class="text-dark bg-light px-2 py-1 rounded border">{{ d.payment_reference }}</code>
+                                {% else %}
+                                <span class="text-muted small">N/A</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end fw-bold text-success fs-5 px-4">
+                                {% if d.payment_status == 'success' %}+ {% endif %}₹{{ "%.0f"|format(d.amount) }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                        <!-- Virtual Adoptions -->
+                        {% for s in sponsorships %}
+                        <tr class="transaction-row" data-type="sponsorship"
+                            data-method="{{ (s.sponsorship_payment_method or 'Cash').lower() }}"
+                            data-status="{{ s.sponsorship_payment_status }}"
+                            data-date="{{ s.sponsorship_start_date.strftime('%Y-%m-%d') if s.sponsorship_start_date else '' }}"
+                            data-amount="{{ s.monthly_cost }}">
+                            <td class="px-4 text-muted small">{{ s.sponsorship_start_date.strftime('%Y-%m-%d') if
+                                s.sponsorship_start_date else 'N/A' }}</td>
+                            <td><span class="badge bg-info text-dark rounded-pill px-3 py-2">Adoption</span></td>
+                            <td>
+                                {% if s.sponsorship_payment_status == 'success' %}
+                                <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Success</span>
+                                {% elif s.sponsorship_payment_status == 'pending' %}
+                                <span class="badge bg-warning text-dark"><i class="fas fa-clock me-1"></i>Pending</span>
+                                {% else %}
+                                <span class="badge bg-danger"><i class="fas fa-times-circle me-1"></i>Failed</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="fw-bold">{{ s.sponsor.name if s.sponsor else 'Unknown' }}</div>
+                                <div class="text-muted small">{{ s.sponsor.email if s.sponsor else '' }}</div>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('main.view_animal', animal_id=s.id) }}"
+                                    class="text-decoration-none fw-bold text-dark"><i
+                                        class="fas fa-paw text-primary me-1"></i>{{ s.name }}</a>
+                            </td>
+                            <td>
+                                <div><span class="badge bg-secondary mb-1">{{ s.sponsorship_payment_method or 'Cash'
+                                        }}</span>
+                                </div>
+                                {% if s.sponsorship_payment_reference %}
+                                <code
+                                    class="text-dark bg-light px-2 py-1 rounded border">{{ s.sponsorship_payment_reference }}</code>
+                                {% else %}
+                                <span class="text-muted small">N/A</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end fw-bold text-success fs-5 px-4">
+                                {% if s.sponsorship_payment_status == 'success' %}+ {% endif %}₹{{
+                                "%.0f"|format(s.monthly_cost) }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                        {% if not donations and not sponsorships %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="fas fa-file-invoice-dollar fa-3x mb-3 text-secondary opacity-50"></i>
+                                <h5>No Payments Found</h5>
+                                <p class="mb-0">There are no successful payments recorded in the ledger yet.</p>
+                            </td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function resetFilters() {
+        document.getElementById('dateStartFilter').value = '';
+        document.getElementById('dateEndFilter').value = '';
+        document.getElementById('statusFilter').value = 'all';
+        document.getElementById('typeFilter').value = 'all';
+        document.getElementById('methodFilter').value = 'all';
+        document.getElementById('minAmountFilter').value = '';
+        document.getElementById('maxAmountFilter').value = '';
+        document.getElementById('searchInput').value = '';
+        applyFilters();
+    }
+
+    function applyFilters() {
+        const dateStart = document.getElementById('dateStartFilter').value;
+        const dateEnd = document.getElementById('dateEndFilter').value;
+        const statusFilter = document.getElementById('statusFilter').value.toLowerCase();
+        const typeFilter = document.getElementById('typeFilter').value.toLowerCase();
+        const methodFilter = document.getElementById('methodFilter').value.toLowerCase();
+        const minAmount = parseFloat(document.getElementById('minAmountFilter').value) || 0;
+        const maxAmount = parseFloat(document.getElementById('maxAmountFilter').value) || Infinity;
+        const searchInput = document.getElementById('searchInput').value.toLowerCase();
+
+        const rows = document.querySelectorAll('.transaction-row');
+
+        rows.forEach(row => {
+            const rowDate = row.getAttribute('data-date');
+            const rowStatus = row.getAttribute('data-status').toLowerCase();
+            const rowType = row.getAttribute('data-type').toLowerCase();
+            const rowMethod = (row.getAttribute('data-method') || "cash").toLowerCase();
+            const rowAmount = parseFloat(row.getAttribute('data-amount')) || 0;
+            const rowText = row.innerText.toLowerCase();
+
+            // Check Date Range
+            let matchDate = true;
+            if (dateStart && rowDate) {
+                if (rowDate < dateStart) matchDate = false;
+            }
+            if (dateEnd && rowDate) {
+                if (rowDate > dateEnd) matchDate = false;
+            }
+
+            let matchStatus = (statusFilter === 'all' || rowStatus === statusFilter);
+            let matchType = (typeFilter === 'all' || rowType === typeFilter);
+
+            // Map Cash filter explicitly
+            let mappedMethodFilter = methodFilter;
+            if (methodFilter === 'cash') mappedMethodFilter = 'cash';
+            let matchMethod = (methodFilter === 'all' || rowMethod.includes(mappedMethodFilter));
+
+            let matchAmount = (rowAmount >= minAmount && rowAmount <= maxAmount);
+            let matchSearch = (searchInput === '' || rowText.includes(searchInput));
+
+            if (matchDate && matchStatus && matchType && matchMethod && matchAmount && matchSearch) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+
+    // Auto-search bindings
+    const filterInputs = ['dateStartFilter', 'dateEndFilter', 'statusFilter', 'typeFilter', 'methodFilter', 'minAmountFilter', 'maxAmountFilter', 'searchInput'];
+    filterInputs.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('keyup', applyFilters);
+            el.addEventListener('change', applyFilters);
+        }
+    });
+</script>
+{% endblock %}

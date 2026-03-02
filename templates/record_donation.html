@@ -118,12 +118,37 @@
         const isAnonCheck = document.getElementById('is_anonymous_check');
         const donorDetailsRow = document.getElementById('donor_details_row');
 
-        // Toggle Custom Campaign Name
+        const paymentStatusSelect = document.getElementById('payment_status'); // Ensure form renders with this id if possible. Wait, WTForms doesn't auto-id selects exactly unless specified, it usually ids by field name. Let's use name selector.
+        const paymentStatusField = document.querySelector('[name="payment_status"]');
+
+        // Toggle Custom Campaign Name & Payment Status constraints
         function toggleCustomCampaign() {
             if (campaignSelect.value === '0') {
-                customCampaignDiv.style.display = 'block';
+                customCampaignDiv.style.display = 'none'; // No longer needed
+                paymentStatusField.value = 'offline';
+                paymentStatusField.setAttribute('readonly', 'true');
+
+                // Disable other options to force offline
+                for (let i = 0; i < paymentStatusField.options.length; i++) {
+                    if (paymentStatusField.options[i].value !== 'offline') {
+                        paymentStatusField.options[i].disabled = true;
+                    }
+                }
             } else {
-                customCampaignDiv.style.display = 'none';
+                paymentStatusField.removeAttribute('readonly');
+                // Re-enable all options except offline maybe? Or just re-enable all
+                for (let i = 0; i < paymentStatusField.options.length; i++) {
+                    if (paymentStatusField.options[i].value === 'offline') {
+                        paymentStatusField.options[i].disabled = true; // Enforces our logic that offline means no campaign
+                    } else {
+                        paymentStatusField.options[i].disabled = false;
+                    }
+                }
+
+                // If it was stuck on offline, switch it back to pending
+                if (paymentStatusField.value === 'offline') {
+                    paymentStatusField.value = 'pending';
+                }
             }
         }
 

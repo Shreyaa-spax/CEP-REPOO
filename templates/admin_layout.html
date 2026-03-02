@@ -31,9 +31,21 @@
                 href="{{ url_for('main.donations') }}">
                 <i class="fas fa-hand-holding-heart me-2"></i>Donations
             </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.verify_payments'] %}active{% endif %}"
+                href="{{ url_for('main.verify_payments') }}">
+                <i class="fas fa-check-double me-2"></i>Verify Payments
+            </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.successful_payments'] %}active{% endif %}"
+                href="{{ url_for('main.successful_payments') }}">
+                <i class="fas fa-file-invoice-dollar me-2"></i>Payment Ledger
+            </a>
             <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.donors'] %}active{% endif %}"
                 href="{{ url_for('main.donors') }}">
                 <i class="fas fa-users me-2"></i>Donors
+            </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.admin_trips'] %}active{% endif %}"
+                href="{{ url_for('main.admin_trips') }}">
+                <i class="fas fa-bus-alt me-2"></i>Trip Bookings
             </a>
         </div>
     </div>
