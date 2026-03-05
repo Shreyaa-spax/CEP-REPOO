@@ -1,5 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from app import db, login_manager
+
+IST = timezone(timedelta(hours=5, minutes=30))
 from flask_login import UserMixin
 from itsdangerous import URLSafeTimedSerializer as Serializer
 from flask import current_app
@@ -15,7 +17,7 @@ class UploadedFile(db.Model):
     filename = db.Column(db.String(150), nullable=False)
     mimetype = db.Column(db.String(100), nullable=False)
     data = db.Column(db.LargeBinary, nullable=False)
-    upload_date = db.Column(db.DateTime, default=datetime.utcnow)
+    upload_date = db.Column(db.DateTime, default=lambda: datetime.now(IST))
 
 class Admin(db.Model, UserMixin):
     __tablename__ = 'admins'
@@ -53,8 +55,7 @@ class Campaign(db.Model):
     deadline = db.Column(db.DateTime, nullable=True)
     image_file = db.Column(db.String(20), nullable=False, default='default_campaign.jpg')
     is_complete = db.Column(db.Boolean, default=False)
-    date_created = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    
+    date_created = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(IST))
     # Relationships
     donations = db.relationship('Donation', backref='campaign', lazy=True, cascade="all, delete-orphan")
     expenses = db.relationship('Expense', backref='campaign', lazy=True, cascade="all, delete-orphan")
@@ -79,7 +80,7 @@ class Campaign(db.Model):
             return 'Completed'
         if self.total_raised >= self.target_amount:
             return 'Completed'
-        if self.deadline and self.deadline.date() < datetime.utcnow().date():
+        if self.deadline and self.deadline.date() < datetime.now(IST).date():
             return 'Closed'
         return 'Active'
 
@@ -98,8 +99,7 @@ class Donation(db.Model):
     payment_status = db.Column(db.String(50), nullable=False, default='pending') # pending, success, failed
     payment_reference = db.Column(db.String(100), nullable=True)
     is_anonymous = db.Column(db.Boolean, nullable=False, default=False)
-    timestamp = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    
+    timestamp = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(IST))
     # Foreign Key
     campaign_id = db.Column(db.Integer, db.ForeignKey('campaigns.id'), nullable=False)
 
@@ -113,8 +113,7 @@ class Donor(db.Model):
     email = db.Column(db.String(120), primary_key=True)
     name = db.Column(db.String(100), nullable=False)
     phone = db.Column(db.String(20), nullable=True)
-    first_donation_date = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    
+    first_donation_date = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(IST))
     # Relationship to Donations mapping by email
     donations = db.relationship('Donation', primaryjoin='Donor.email == foreign(Donation.donor_email)', backref='donor_profile', lazy='dynamic')
 
@@ -148,7 +147,7 @@ class TripBooking(db.Model):
     contact_email = db.Column(db.String(120), nullable=False)
     preferred_date = db.Column(db.Date, nullable=False)
     status = db.Column(db.String(20), nullable=False, default='Pending') # Pending, Approved, Completed, Rejected
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(IST))
 
     def __repr__(self):
         return f"TripBooking('{self.school_name}', '{self.preferred_date}', '{self.status}')"
@@ -161,8 +160,7 @@ class Sponsor(db.Model):
     name = db.Column(db.String(100), nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
     phone = db.Column(db.String(20), nullable=True)
-    date_joined = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    
+    date_joined = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(IST))
     # Relationships
     adoptions = db.relationship('Animal', backref='sponsor', lazy=True)
 
@@ -190,8 +188,7 @@ class Animal(db.Model):
     sponsorship_payment_reference = db.Column(db.String(100), nullable=True)
     sponsorship_start_date = db.Column(db.Date, nullable=True)
     sponsorship_end_date = db.Column(db.Date, nullable=True)
-    date_added = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    
+    date_added = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(IST))
     # Foreign Key & Relationships
     sponsor_id = db.Column(db.Integer, db.ForeignKey('sponsors.id'), nullable=True)
     expenses = db.relationship('AnimalExpense', backref='animal', lazy=True, cascade="all, delete-orphan")
@@ -224,8 +221,7 @@ class AnimalNote(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     content = db.Column(db.Text, nullable=False)
-    date_added = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    
+    date_added = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(IST))
     # Foreign Key
     animal_id = db.Column(db.Integer, db.ForeignKey('animals.id'), nullable=False)
 

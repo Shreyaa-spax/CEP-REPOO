@@ -1,9 +1,10 @@
 from flask import Blueprint, render_template, url_for, flash, redirect, request
 from flask_login import login_user, current_user, logout_user, login_required
 from app import bcrypt, db
+from datetime import datetime, timezone, timedelta
 from app.models import Admin
-from app.forms import LoginForm
-from datetime import datetime
+
+IST = timezone(timedelta(hours=5, minutes=30))
 
 auth = Blueprint('auth', __name__)
 
@@ -12,6 +13,7 @@ def login():
     if current_user.is_authenticated:
         return redirect(url_for('main.dashboard')) # 'main' blueprint to be created
         
+    from app.forms import LoginForm
     form = LoginForm()
     if form.validate_on_submit():
         admin = Admin.query.filter_by(email=form.email.data).first()
@@ -67,7 +69,7 @@ def send_reset_email(admin):
             <p style="color: #666; font-size: 14px;">If you did not make this request, simply ignore this email and no changes will be made.</p>
         </div>
         <div style="background-color: #f1f1f1; padding: 15px; text-align: center; font-size: 12px; color: #888;">
-            &copy; {datetime.now().year} SSO NGO Administration System
+            &copy; {datetime.now(IST).year} SSO NGO Administration System
         </div>
     </div>
     '''

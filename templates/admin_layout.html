@@ -86,14 +86,25 @@
 
         <!-- Page content-->
         <div class="container-fluid p-4">
+            <!-- Global SweetAlert Flash messages -->
             {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-            {% for category, message in messages %}
-            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-                {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-            {% endfor %}
+            <script>
+                document.addEventListener("DOMContentLoaded", function () {
+                    {% for category, message in messages %}
+                    Swal.fire({
+                        icon: '{{ "error" if category in ["danger", "error"] else "success" if category == "success" else "info" }}',
+                        title: '{{ category|title }}',
+                        text: '{{ message }}',
+                        toast: true,
+                        position: 'top-end',
+                        showConfirmButton: false,
+                        timer: 3000,
+                        timerProgressBar: true
+                    });
+                    {% endfor %}
+                });
+            </script>
             {% endif %}
             {% endwith %}
 
@@ -244,48 +255,6 @@
     }
 </style>
 <script>
-    /* showConfirmDialog — replaces browser confirm() */
-    function showConfirmDialog(message, onConfirm, options) {
-        options = options || {};
-        var title = options.title || 'Are you sure?';
-        var okLabel = options.okLabel || 'Confirm';
-        var okClass = options.okClass || 'btn-confirm-ok';
-        var cancelLabel = options.cancelLabel || 'Cancel';
-        var icon = options.icon || '⚠️';
-
-        var overlay = document.createElement('div');
-        overlay.className = 'admin-dialog-overlay';
-        overlay.innerHTML =
-            '<div class="admin-dialog-box">' +
-            '<div class="dialog-icon">' + icon + '</div>' +
-            '<h6 style="font-weight:700;margin:0 0 8px;color:#1a1a2e;">' + title + '</h6>' +
-            '<p>' + message + '</p>' +
-            '<div class="dialog-actions">' +
-            '<button class="btn-confirm-cancel" id="adminDialogCancel">' + cancelLabel + '</button>' +
-            '<button class="' + okClass + '" id="adminDialogOk">' + okLabel + '</button>' +
-            '</div>' +
-            '</div>';
-        document.body.appendChild(overlay);
-        overlay.querySelector('#adminDialogOk').onclick = function () { overlay.remove(); onConfirm(); };
-        overlay.querySelector('#adminDialogCancel').onclick = function () { overlay.remove(); };
-        overlay.addEventListener('click', function (e) { if (e.target === overlay) overlay.remove(); });
-    }
-
-    /* showAdminAlert — replaces browser alert() */
-    function showAdminAlert(message, type) {
-        type = type || 'danger';
-        var palette = { danger: { bg: '#dc3545', icon: '❌' }, warning: { bg: '#fd7e14', icon: '⚠️' }, success: { bg: '#198754', icon: '✅' }, info: { bg: '#0dcaf0', icon: 'ℹ️' } };
-        var p = palette[type] || palette.danger;
-        var existing = document.getElementById('adminAlertToast');
-        if (existing) existing.remove();
-        var toast = document.createElement('div');
-        toast.id = 'adminAlertToast';
-        toast.className = 'admin-alert-toast';
-        toast.style.background = p.bg;
-        toast.innerHTML = '<span style="font-size:1.2rem;">' + p.icon + '</span><span>' + message + '</span><button class="toast-close" onclick="this.parentElement.remove()">✕</button>';
-        document.body.appendChild(toast);
-        setTimeout(function () { var t = document.getElementById('adminAlertToast'); if (t) t.remove(); }, 5000);
-    }
 
     // Sidebar toggle
     document.getElementById("sidebarToggle").addEventListener("click", function (e) {

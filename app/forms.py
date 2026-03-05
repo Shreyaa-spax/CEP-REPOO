@@ -2,8 +2,9 @@ from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, SubmitField, BooleanField, FloatField, DateField, SelectField
 from wtforms.validators import DataRequired, Email, Optional, NumberRange, ValidationError, InputRequired, Length, EqualTo
 from flask_wtf.file import FileField, FileAllowed
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 
+IST = timezone(timedelta(hours=5, minutes=30))
 class LoginForm(FlaskForm):
     email = StringField('Email', validators=[DataRequired(), Email()])
     password = PasswordField('Password', validators=[DataRequired()])
@@ -21,7 +22,7 @@ class CampaignForm(FlaskForm):
     submit = SubmitField('Create Campaign')
 
     def validate_deadline(self, deadline):
-        if deadline.data and deadline.data < datetime.today().date():
+        if deadline.data and deadline.data < datetime.now(IST).date():
             raise ValidationError('Deadline cannot be in the past.')
 
 class ExpenseForm(FlaskForm):
@@ -49,18 +50,18 @@ class SponsorForm(FlaskForm):
     name = StringField('Full Name', validators=[DataRequired()])
     email = StringField('Email Address', validators=[DataRequired(), Email()])
     phone = StringField('Phone Number', validators=[Optional()])
-    start_date = DateField('Start Date (YYYY-MM-DD)', default=datetime.today, validators=[DataRequired()])
+    start_date = DateField('Start Date (YYYY-MM-DD)', default=lambda: datetime.now(IST), validators=[DataRequired()])
     period = SelectField('Sponsorship Period', choices=[('1', '1 Day'), ('7', '1 Week'), ('30', '1 Month'), ('365', '1 Year')], default='30', validators=[DataRequired()])
     submit = SubmitField('Sponsor')
     
     def validate_start_date(self, start_date):
-        if start_date.data < datetime.today().date():
+        if start_date.data < datetime.now(IST).date():
             raise ValidationError('Start date cannot be in the past.')
 
 class AnimalExpenseForm(FlaskForm):
     amount = FloatField('Amount (₹)', validators=[DataRequired(), NumberRange(min=1, message="Amount must be greater than 0")])
     description = StringField('Description', validators=[DataRequired()])
-    date = DateField('Date (YYYY-MM-DD)', format='%Y-%m-%d', default=datetime.today, validators=[DataRequired()])
+    date = DateField('Date (YYYY-MM-DD)', format='%Y-%m-%d', default=lambda: datetime.now(IST), validators=[DataRequired()])
     bill_file = FileField('Bill Upload', validators=[FileAllowed(['jpg', 'png', 'jpeg', 'pdf'])])
     submit = SubmitField('Log Expense')
 

@@ -15,3 +15,10 @@ class Config:
     UPLOAD_FOLDER = os.path.join(basedir, 'uploads')
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB limit for uploads
     BASE_URL = os.environ.get('BASE_URL', 'http://127.0.0.1:5000').rstrip('/')
+    
+    # Financial config
+    ACCOUNT_NAME = os.environ.get('ACCOUNT_NAME', 'SSO NGO')
+    ACCOUNT_NO = os.environ.get('ACCOUNT_NO', '123456789')
+    IFSC_CODE = os.environ.get('IFSC_CODE', 'ABCD0123456')
+    BANK_NAME = os.environ.get('BANK_NAME', 'Bank of Demo')
+    UPI_ID = os.environ.get('UPI_ID', 'demo@upi')

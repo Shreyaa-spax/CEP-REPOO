@@ -7,7 +7,8 @@
 <div class="card shadow mb-4 border-0">
     <div class="card-header bg-white py-3">
         <h6 class="m-0 font-weight-bold text-primary">Select Animal from Database</h6>
-        <p class="small text-muted mb-0 mt-1">These animals exist in the Master Database but are not currently available for virtual adoption on the storefront.</p>
+        <p class="small text-muted mb-0 mt-1">These animals exist in the Master Database but are not currently available
+            for virtual adoption on the storefront.</p>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -27,12 +28,11 @@
                         <td class="fw-bold">{{ animal.name }}</td>
                         <td>{{ animal.location_found or 'Not Specified' }}</td>
                         <td>
-                            <form method="POST" action="{{ url_for('main.add_to_virtual_adoption') }}" class="d-flex align-items-center">
+                            <form method="POST" action="{{ url_for('main.add_to_virtual_adoption') }}"
+                                class="d-flex align-items-center">
                                 <input type="hidden" name="animal_id" value="{{ animal.id }}">
-                                <div class="input-group input-group-sm me-2" style="width: 150px;">
-                                    <span class="input-group-text">₹</span>
-                                    <input type="number" step="0.01" class="form-control" name="monthly_cost" placeholder="Monthly Cost" value="{{ animal.monthly_cost }}" required>
-                                </div>
+                                <input type="number" step="0.01" class="form-control" name="monthly_cost"
+                                    placeholder="Monthly Cost" value="{{ animal.monthly_cost }}" required>
                                 <button type="submit" class="btn btn-sm btn-success fw-bold"><i class="fas fa-plus"></i>
                                     Put on Storefront</button>
                             </form>
@@ -41,7 +41,8 @@
                     {% else %}
                     <tr>
                         <td colspan="4" class="text-center py-5 text-muted">
-                            <i class="fas fa-check-circle fa-2x mb-3 d-block text-success"></i> All animals in the database are already available for virtual adoption!
+                            <i class="fas fa-check-circle fa-2x mb-3 d-block text-success"></i>
+                            All animals in the database are already available for virtual adoption!
                             <br><br>
                             <a href="{{ url_for('main.new_animal') }}" class="btn btn-primary mt-2">Add New Animal to
                                 Database</a>
@@ -60,18 +61,22 @@
     <nav aria-label="Page navigation">
         <ul class="pagination">
             <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
-                <a class="page-link" href="{{ url_for('main.add_to_virtual_adoption', page=pagination.prev_num) if pagination.has_prev else '#' }}">Previous</a>
+                <a class="page-link"
+                    href="{{ url_for('main.add_to_virtual_adoption', page=pagination.prev_num) if pagination.has_prev else '#' }}">Previous</a>
             </li>
-            {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %} {% if page_num %}
+            {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+            {% if page_num %}
             <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
                 <a class="page-link" href="{{ url_for('main.add_to_virtual_adoption', page=page_num) }}">{{ page_num
                     }}</a>
             </li>
             {% else %}
             <li class="page-item disabled"><span class="page-link">...</span></li>
-            {% endif %} {% endfor %}
+            {% endif %}
+            {% endfor %}
             <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
-                <a class="page-link" href="{{ url_for('main.add_to_virtual_adoption', page=pagination.next_num) if pagination.has_next else '#' }}">Next</a>
+                <a class="page-link"
+                    href="{{ url_for('main.add_to_virtual_adoption', page=pagination.next_num) if pagination.has_next else '#' }}">Next</a>
             </li>
         </ul>
     </nav>

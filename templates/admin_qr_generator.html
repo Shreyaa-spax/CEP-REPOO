@@ -186,7 +186,11 @@
             .catch(err => {
                 qrLoading.classList.add('d-none');
                 qrPlaceholder.classList.remove('d-none');
-                showAdminAlert('Error generating QR code: ' + err.message, 'danger');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error generating QR code',
+                    text: err.message
+                });
             });
     });
 

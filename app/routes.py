@@ -5,10 +5,11 @@ from app.forms import CampaignForm, ExpenseForm, AnimalForm, SponsorForm, Donati
 from app import db
 import io
 from werkzeug.utils import secure_filename
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from app import db, login_manager
+IST = timezone(timedelta(hours=5, minutes=30))
 
 main = Blueprint('main', __name__)
-
 from sqlalchemy import func
 
 @main.route("/")
@@ -103,10 +104,18 @@ def public_sponsor_step2(animal_id):
         for key in ['sponsor_name', 'sponsor_email', 'sponsor_phone', 'sponsor_start_date', 'sponsor_period', 'sponsor_animal_id']:
             session.pop(key, None)
             
-        flash(f'Thank you incredibly! Your payment details for sponsoring {animal.name} have been submitted. It will reflect on the public catalog within 12-24 hours after verification.', 'success')
+        flash(f'Thank you incredibly! Your payment details for sponsoring {animal.name} have been submitted. Your payment will be processed in a few business hours.', 'payment_success')
         return redirect(url_for('main.public_adoption'))
         
-    return render_template('public_sponsor_step2.html', title=f'Complete Sponsorship for {animal.name}', animal=animal, form=form, amount=animal.monthly_cost)
+    from flask import current_app
+    from upi_qr import generate_qr_base64
+    upi_link, qr_base64 = generate_qr_base64(
+        upi_id=current_app.config['UPI_ID'],
+        name=current_app.config['ACCOUNT_NAME'],
+        amount=animal.monthly_cost
+    )
+        
+    return render_template('public_sponsor_step2.html', title=f'Complete Sponsorship for {animal.name}', animal=animal, form=form, amount=animal.monthly_cost, qr_base64=qr_base64)
 
 @main.route("/public_animals")
 def public_animals():
@@ -181,7 +190,7 @@ def public_trip_success(trip_id):
 def admin_trips():
     # Fetch all trips and optionally sort them if needed, but for Kanban we just pass them all
     trips = TripBooking.query.order_by(TripBooking.created_at.desc()).all()
-    return render_template('admin_trips.html', title='Trip Bookings', trips=trips, now=datetime.today().date())
+    return render_template('admin_trips.html', title='Trip Bookings', trips=trips, now=datetime.now(IST).date())
 
 @main.route("/admin/trip/<int:trip_id>/status", methods=['POST'])
 @login_required
@@ -191,7 +200,35 @@ def update_trip_status(trip_id):
     if new_status in ['Pending', 'Approved', 'Completed', 'Rejected']:
         trip.status = new_status
         db.session.commit()
-        return {'success': True, 'message': f'Trip status updated to {new_status}'}
+        
+        # Prepare Email details for Frontend to open in Gmail
+        formatted_date = trip.preferred_date.strftime('%B %d, %Y')
+        
+        if new_status == 'Completed':
+            subject = "Thank You for Visiting SSO NGO 💛"
+            text_body = f"Hello,\n\nWe’re so happy to share that your visit on {formatted_date} has been successfully marked as Completed.\n\nIt was truly a pleasure hosting you and your group. We hope the experience with our rescued animals sparked empathy, learning, and a few unforgettable smiles along the way.\n\nThank you for choosing to spend your time with us and for being a part of our mission.\n\nWith gratitude,\nTeam SSO NGO"
+        elif new_status == 'Rejected':
+            subject = "Update on Your Trip Request"
+            text_body = f"Hello,\n\nThank you for your interest in visiting SSO NGO.\n\nWe regret to inform you that your booking request for {formatted_date} could not be accommodated at this time. This may be due to scheduling limitations or capacity constraints.\n\nWe truly appreciate your understanding and would love to welcome you on another available date. Please feel free to reach out to reschedule — we’d be happy to help.\n\nWarm regards,\nTeam SSO NGO"
+        elif new_status == 'Approved':
+            subject = "Your Visit is Confirmed! 🐾"
+            text_body = f"Hello,\n\nGreat news! Your trip booking for {formatted_date} has been approved.\n\nWe’re excited to welcome you to the sanctuary. Our team is looking forward to introducing your group to our rescued animals and sharing an enriching, compassion-filled experience.\n\nIf you need any assistance before your visit, we’re just a reply away.\n\nSee you soon,\nTeam SSO NGO"
+        elif new_status == 'Pending':
+            subject = "Booking Request Received"
+            text_body = f"Hello,\n\nThank you for submitting your visit request for {formatted_date}.\n\nYour booking is currently marked as Pending while we review availability and arrangements. We’ll update you shortly with confirmation.\n\nWe truly appreciate your interest in visiting SSO NGO and look forward to hosting you.\n\nWarmly,\nTeam SSO NGO"
+        else:
+            subject = f"Trip Booking Update"
+            text_body = f"Your trip booking for {formatted_date} has been updated to: {new_status}."
+        
+        return {
+            'success': True, 
+            'message': f'Trip status updated to {new_status}',
+            'email': {
+                'to': trip.contact_email,
+                'subject': subject,
+                'body': text_body
+            }
+        }
     return {'success': False, 'message': 'Invalid status'}, 400
 
 @main.route("/donate")
@@ -277,10 +314,19 @@ def public_donate_step2(campaign_id):
         for key in ['donation_amount', 'donation_donor_name', 'donation_donor_email', 'donation_is_anonymous', 'donation_campaign_id']:
             session.pop(key, None)
             
-        flash(f'Thank you for your generosity! Your pledge of ₹{amount} to {campaign.title} has been recorded. Please wait 12-24 hours while our team verifies your transaction.', 'success')
+        flash(f'Thank you for your generosity! Your pledge of ₹{amount} to {campaign.title} has been recorded. Your payment will be processed in a few business hours.', 'payment_success')
         return redirect(url_for('main.public_campaigns'))
         
-    return render_template('public_donate_step2.html', title=f'Complete Donation to {campaign.title}', campaign=campaign, form=form, amount=session.get('donation_amount'))
+    from flask import current_app
+    from upi_qr import generate_qr_base64
+    amount = session.get('donation_amount')
+    upi_link, qr_base64 = generate_qr_base64(
+        upi_id=current_app.config['UPI_ID'],
+        name=current_app.config['ACCOUNT_NAME'],
+        amount=amount
+    )
+        
+    return render_template('public_donate_step2.html', title=f'Complete Donation to {campaign.title}', campaign=campaign, form=form, amount=amount, qr_base64=qr_base64)
 
 @main.route("/dashboard")
 @login_required
@@ -422,7 +468,7 @@ def new_expense():
 def virtual_adoption():
     # Auto-expire sponsorships
     active_sponsorships = Animal.query.filter_by(is_sponsored=True).all()
-    today = datetime.utcnow().date()
+    today = datetime.now(IST).date()
     for animal in active_sponsorships:
         if animal.sponsorship_end_date and animal.sponsorship_end_date < today:
             animal.is_sponsored = False
@@ -701,6 +747,13 @@ def verify_donation(donation_id):
             flash(f"Donation #{donation.id} approved. Campaign target reached, marked as Completed!", "success")
         else:
             flash(f"Donation #{donation.id} successfully approved.", "success")
+            
+        from app.email_sender import send_email
+        subject = "Thank You! Your Donation Has Been Verified"
+        campaign_name = donation.campaign.title if donation.campaign else 'General Fund'
+        payment_date = donation.timestamp.strftime('%B %d, %Y') if donation.timestamp else 'recently'
+        text_body = f"Dear {donation.donor_name},\n\nWe are overjoyed to let you know that your generous donation of ₹{donation.amount} for the '{campaign_name}', paid on {payment_date}, has been successfully processed and verified.\n\nYour support means the world to us and the animals we are fighting for every single day. Thank you for your immense kindness!\n\nWarmest regards,\nThe SSO NGO Rescue Team"
+        send_email(donation.donor_email, subject, text_body)
     elif action == 'reject':
         donation.payment_status = 'failed'
         # Revert campaign total if needed (not needed since total_raised uses property)
@@ -720,6 +773,13 @@ def verify_sponsorship(animal_id):
         animal.sponsorship_payment_status = 'success'
         animal.is_sponsored = True
         flash(f"Sponsorship payment for {animal.name} approved. Adoption activated!", "success")
+        
+        from app.email_sender import send_email
+        if animal.sponsor:
+            subject = f"Thank You! Your Virtual Sponsorship for {animal.name} is Active"
+            payment_date = animal.sponsorship_start_date.strftime('%B %d, %Y') if animal.sponsorship_start_date else 'recently'
+            text_body = f"Dear {animal.sponsor.name},\n\nWe are thrilled to confirm that your sponsorship payment of ₹{animal.monthly_cost} for {animal.name}, paid on {payment_date}, has been successfully verified! Your virtual adoption is now fully active.\n\nYour ongoing commitment ensures that {animal.name} will receive the best possible medical attention, shelter, and love. Thank you so much for being their guardian angel.\n\nWith boundless gratitude,\nThe SSO NGO Rescue Team"
+            send_email(animal.sponsor.email, subject, text_body)
     elif action == 'reject':
         animal.sponsorship_payment_status = 'failed'
         animal.is_sponsored = False
@@ -785,7 +845,7 @@ def view_animal(animal_id):
         flash('Animal expense logged successfully!', 'success')
         return redirect(url_for('main.view_animal', animal_id=animal.id))
         
-    return render_template('view_animal.html', title=animal.name, animal=animal, expense_form=expense_form, note_form=note_form, ist_offset=timedelta(hours=5, minutes=30))
+    return render_template('view_animal.html', title=animal.name, animal=animal, expense_form=expense_form, note_form=note_form)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -867,7 +927,7 @@ def update_animal_location(animal_id):
 
     animal.latitude = lat
     animal.longitude = lng
-    animal.location_update_time = datetime.utcnow()
+    animal.location_update_time = datetime.now(IST)
     db.session.commit()
 
     return jsonify({'success': True, 'message': f'Location for {animal.name} updated successfully.'})

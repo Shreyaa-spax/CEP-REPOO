@@ -88,7 +88,7 @@
                                             class="fas fa-check me-1"></i>Approve</button>
                                     <button type="submit" name="action" value="reject"
                                         class="btn btn-outline-danger btn-sm rounded-pill px-3 hover-lift"
-                                        data-confirm-reject="true">
+                                        onclick="confirmAction(event, this.closest('form'), 'Are you sure you want to reject this payment?');">
                                         <i class="fas fa-times me-1"></i>Reject</button>
                                 </form>
                             </td>
@@ -125,7 +125,7 @@
                                             class="fas fa-check me-1"></i>Approve</button>
                                     <button type="submit" name="action" value="reject"
                                         class="btn btn-outline-danger btn-sm rounded-pill px-3 hover-lift"
-                                        data-confirm-reject="true">
+                                        onclick="confirmAction(event, this.closest('form'), 'Are you sure you want to reject this adoption payment?');">
                                         <i class="fas fa-times me-1"></i>Reject</button>
                                 </form>
                             </td>
@@ -188,17 +188,5 @@
     document.getElementById('typeFilter').addEventListener('change', applyFilters);
     document.getElementById('methodFilter').addEventListener('change', applyFilters);
 
-    // Styled confirm for reject buttons
-    document.querySelectorAll('[data-confirm-reject]').forEach(function (btn) {
-        btn.addEventListener('click', function (e) {
-            e.preventDefault();
-            var form = btn.closest('form');
-            showConfirmDialog(
-                'Are you sure you want to <strong>reject</strong> this payment? This action cannot be undone.',
-                function () { form.submit(); },
-                { title: 'Reject Payment', okLabel: 'Yes, Reject', icon: '❌' }
-            );
-        });
-    });
 </script>
 {% endblock %}

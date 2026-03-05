@@ -1,3 +1,344 @@
-﻿{% extends "admin_layout.html" %}
+{% extends "admin_layout.html" %}
 
 {% block title %}Trip Bookings | Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 bg-light min-vh-100">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="h3 mb-1 text-gray-800 fw-bolder" style="letter-spacing: -0.5px;"><i
+                    class="fas fa-calendar-check text-primary me-2 shadow-sm rounded-circle p-2 bg-white"></i>Trip
+                Management Center</h2>
+            <p class="text-muted small mb-0 mt-2"><i class="fas fa-info-circle me-1"></i>Review, approve, and finalize
+                educational sanctuary visits.</p>
+        </div>
+    </div>
+
+    <!-- Stats Summary Row -->
+    <div class="row g-4 mb-5">
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100 bg-white hover-lift transition-all">
+                <div class="card-body p-4 d-flex align-items-center justify-content-between">
+                    <div>
+                        <p class="text-xs font-weight-bold text-primary text-uppercase mb-1 tracking-wide">Total
+                            Requests</p>
+                        <h3 class="h2 font-weight-bold text-gray-800 mb-0">{{ trips|length }}</h3>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 p-3 rounded-circle">
+                        <i class="fas fa-route fa-2x text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div
+                class="card border-0 shadow-sm rounded-4 h-100 bg-white hover-lift transition-all border-bottom border-warning border-4">
+                <div class="card-body p-4 d-flex align-items-center justify-content-between">
+                    <div>
+                        <p class="text-xs font-weight-bold text-warning text-uppercase mb-1 tracking-wide">Action
+                            Required</p>
+                        <h3 class="h2 font-weight-bold text-gray-800 mb-0">{{ trips|selectattr('status', 'equalto',
+                            'Pending')|list|length }}</h3>
+                    </div>
+                    <div class="bg-warning bg-opacity-10 p-3 rounded-circle">
+                        <i class="fas fa-clock fa-2x text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div
+                class="card border-0 shadow-sm rounded-4 h-100 bg-white hover-lift transition-all border-bottom border-info border-4">
+                <div class="card-body p-4 d-flex align-items-center justify-content-between">
+                    <div>
+                        <p class="text-xs font-weight-bold text-info text-uppercase mb-1 tracking-wide">Approved Trips
+                        </p>
+                        <h3 class="h2 font-weight-bold text-gray-800 mb-0">{{ trips|selectattr('status', 'equalto',
+                            'Approved')|list|length }}</h3>
+                    </div>
+                    <div class="bg-info bg-opacity-10 p-3 rounded-circle">
+                        <i class="fas fa-calendar-check fa-2x text-info"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100 bg-white hover-lift transition-all">
+                <div class="card-body p-4 d-flex align-items-center justify-content-between">
+                    <div>
+                        <p class="text-xs font-weight-bold text-success text-uppercase mb-1 tracking-wide">Completed
+                            Logs</p>
+                        <h3 class="h2 font-weight-bold text-gray-800 mb-0">{{ trips|selectattr('status', 'equalto',
+                            'Completed')|list|length }}</h3>
+                    </div>
+                    <div class="bg-success bg-opacity-10 p-3 rounded-circle">
+                        <i class="fas fa-flag-checkered fa-2x text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Booking List View -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-5">
+        <div
+            class="card-header bg-white border-bottom-0 pt-4 pb-3 px-4 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0 text-dark">Recent Bookings</h5>
+            <div class="dropdown">
+                <button class="btn btn-sm btn-light rounded-pill px-3 shadow-none fw-bold text-muted dropdown-toggle"
+                    type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-filter me-1"></i> Filter View
+                </button>
+                <ul class="dropdown-menu shadow border-0 rounded-3">
+                    <li><a class="dropdown-item" href="#" onclick="filterTable('All')">All Statuses</a></li>
+                    <li>
+                        <hr class="dropdown-divider">
+                    </li>
+                    <li><a class="dropdown-item" href="#" onclick="filterTable('Pending')"><i
+                                class="fas fa-circle text-warning small me-2"></i>Pending</a></li>
+                    <li><a class="dropdown-item" href="#" onclick="filterTable('Approved')"><i
+                                class="fas fa-circle text-info small me-2"></i>Approved</a></li>
+                    <li><a class="dropdown-item" href="#" onclick="filterTable('Completed')"><i
+                                class="fas fa-circle text-success small me-2"></i>Completed</a></li>
+                    <li><a class="dropdown-item" href="#" onclick="filterTable('Rejected')"><i
+                                class="fas fa-circle text-danger small me-2"></i>Rejected</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="table-responsive px-2 pb-2">
+            <table class="table table-hover align-middle mb-0" id="tripsTable" style="min-width: 900px;">
+                <thead class="bg-light text-uppercase text-secondary text-xs font-weight-bolder opacity-7">
+                    <tr>
+                        <th class="ps-4 py-3 border-0 rounded-start-pill">ID</th>
+                        <th class="py-3 border-0">Organization & Contact</th>
+                        <th class="py-3 border-0">Target Date</th>
+                        <th class="py-3 border-0">Status</th>
+                        <th class="py-3 border-0">Requested On</th>
+                        <th class="pe-4 py-3 border-0 text-end rounded-end-pill">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="border-top-auto">
+                    {% for trip in trips %}
+                    <tr class="trip-row border-bottom transition-all" data-status="{{ trip.status }}">
+                        <td class="ps-4 py-4">
+                            <span class="text-muted fw-bold">#{{ trip.id }}</span>
+                        </td>
+                        <td class="py-4">
+                            <div class="d-flex flex-column">
+                                <h6 class="mb-1 text-dark fw-bold text-truncate" style="max-width: 250px;">{{
+                                    trip.school_name }}</h6>
+                                <span class="text-muted small"><i
+                                        class="fas fa-envelope me-1 text-secondary opacity-50"></i>{{ trip.contact_email
+                                    }}</span>
+                            </div>
+                        </td>
+                        <td class="py-4">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-light p-2 rounded-3 me-3 text-center border shadow-sm"
+                                    style="min-width: 45px;">
+                                    <div class="text-uppercase text-danger fw-bold"
+                                        style="font-size: 0.65rem; line-height: 1;">{{
+                                        trip.preferred_date.strftime('%b') }}</div>
+                                    <div class="fw-bolder text-dark" style="font-size: 1.1rem; line-height: 1.2;">{{
+                                        trip.preferred_date.strftime('%d') }}</div>
+                                </div>
+                                <span class="text-dark fw-bold">{{ trip.preferred_date.strftime('%Y') }}</span>
+                            </div>
+                        </td>
+                        <td class="py-4">
+                            {% if trip.status == 'Pending' %}
+                            <span
+                                class="badge bg-warning bg-opacity-25 text-warning-emphasis rounded-pill px-3 py-2 fw-bold border border-warning-subtle"><i
+                                    class="fas fa-circle text-warning me-1"
+                                    style="font-size: 0.5rem; vertical-align: middle;"></i> Pending</span>
+                            {% elif trip.status == 'Approved' %}
+                            <span
+                                class="badge bg-info bg-opacity-25 text-info-emphasis rounded-pill px-3 py-2 fw-bold border border-info-subtle"><i
+                                    class="fas fa-circle text-info me-1"
+                                    style="font-size: 0.5rem; vertical-align: middle;"></i> Approved</span>
+                            {% elif trip.status == 'Completed' %}
+                            <span
+                                class="badge bg-success bg-opacity-25 text-success-emphasis rounded-pill px-3 py-2 fw-bold border border-success-subtle"><i
+                                    class="fas fa-circle text-success me-1"
+                                    style="font-size: 0.5rem; vertical-align: middle;"></i> Completed</span>
+                            {% elif trip.status == 'Rejected' %}
+                            <span
+                                class="badge bg-danger bg-opacity-25 text-danger-emphasis rounded-pill px-3 py-2 fw-bold border border-danger-subtle"><i
+                                    class="fas fa-circle text-danger me-1"
+                                    style="font-size: 0.5rem; vertical-align: middle;"></i> Rejected</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-4 text-muted small">
+                            <i class="far fa-clock me-1"></i> {{ trip.created_at.strftime('%Y-%m-%d %H:%M') }}
+                        </td>
+                        <td class="pe-4 py-4 text-end">
+                            <div class="btn-group shadow-sm rounded-pill" role="group">
+                                {% if trip.status != 'Approved' and trip.status != 'Completed' %}
+                                <button type="button" class="btn btn-sm btn-light text-primary hover-primary border-0"
+                                    onclick="updateStatus({{ trip.id }}, 'Approved')" title="Approve">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                                {% endif %}
+                                {% if trip.status == 'Approved' %}
+                                <button type="button" class="btn btn-sm btn-light text-success hover-success border-0"
+                                    onclick="updateStatus({{ trip.id }}, 'Completed')" title="Mark Completed">
+                                    <i class="fas fa-flag-checkered"></i>
+                                </button>
+                                {% endif %}
+                                {% if trip.status != 'Rejected' and trip.status != 'Completed' %}
+                                <button type="button" class="btn btn-sm btn-light text-danger hover-danger border-0"
+                                    onclick="updateStatus({{ trip.id }}, 'Rejected')" title="Reject">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                                {% endif %}
+                                {% if trip.status != 'Pending' %}
+                                <button type="button" class="btn btn-sm btn-light text-warning hover-warning border-0"
+                                    onclick="updateStatus({{ trip.id }}, 'Pending')" title="Revert to Pending">
+                                    <i class="fas fa-undo"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                    {% if not trips %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <div class="text-muted">
+                                <i class="fas fa-bus-alt fa-3x mb-3 opacity-25"></i>
+                                <h5>No trip bookings found</h5>
+                                <p class="small">When schools request a visit, they will appear here.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .tracking-wide {
+        letter-spacing: 0.05em;
+    }
+
+    .text-xs {
+        font-size: 0.75rem;
+    }
+
+    .opacity-7 {
+        opacity: 0.7;
+    }
+
+    .transition-all {
+        transition: all 0.2s ease-in-out;
+    }
+
+    .hover-lift:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08) !important;
+    }
+
+    .text-warning-emphasis {
+        color: #997404 !important;
+    }
+
+    .text-info-emphasis {
+        color: #087990 !important;
+    }
+
+    .text-success-emphasis {
+        color: #146c43 !important;
+    }
+
+    .text-danger-emphasis {
+        color: #b02a37 !important;
+    }
+
+    .hover-primary:hover {
+        background-color: #0d6efd !important;
+        color: white !important;
+    }
+
+    .hover-success:hover {
+        background-color: #198754 !important;
+        color: white !important;
+    }
+
+    .hover-danger:hover {
+        background-color: #dc3545 !important;
+        color: white !important;
+    }
+
+    .hover-warning:hover {
+        background-color: #ffc107 !important;
+        color: #000 !important;
+    }
+
+    .table> :not(caption)>*>* {
+        padding: 1rem 0.5rem;
+    }
+
+    .trip-row:hover {
+        background-color: #f8f9fa;
+    }
+</style>
+
+<script>
+    // Filter Table Logic
+    function filterTable(status) {
+        const rows = document.querySelectorAll('.trip-row');
+        rows.forEach(row => {
+            if (status === 'All' || row.getAttribute('data-status') === status) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+
+    // API Status Update Call
+    function updateStatus(tripId, newStatus) {
+        confirmAction(event, null, `Are you sure you want to change this trip's status to ${newStatus}?`, function () {
+            // Send async POST request to the backend endpoint
+            fetch(`/admin/trip/${tripId}/status`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `status=${newStatus}`
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: data.message + '. Do you want to notify the school via Gmail?',
+                            icon: 'success',
+                            showCancelButton: true,
+                            confirmButtonText: 'Yes, Open Gmail',
+                            cancelButtonText: 'No, just reload',
+                            confirmButtonColor: '#0d6efd'
+                        }).then((result) => {
+                            if (result.isConfirmed && data.email) {
+                                const mailtoLink = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(data.email.to)}&su=${encodeURIComponent(data.email.subject)}&body=${encodeURIComponent(data.email.body)}`;
+                                window.open(mailtoLink, '_blank');
+                            }
+                            window.location.reload();
+                        });
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Error', text: 'Error updating status: ' + data.message });
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    Swal.fire({ icon: 'error', title: 'Network Error', text: 'A network error occurred while updating the trip booking.' });
+                });
+        });
+    }
+</script>
+{% endblock %}
