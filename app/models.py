@@ -182,6 +182,7 @@ class Animal(db.Model):
     longitude = db.Column(db.Float, nullable=True)
     location_update_time = db.Column(db.DateTime, nullable=True)
     is_available_for_adoption = db.Column(db.Boolean, default=False)
+    is_physically_adoptable = db.Column(db.Boolean, default=False)
     is_sponsored = db.Column(db.Boolean, default=False)
     sponsorship_payment_status = db.Column(db.String(50), nullable=True) # pending, success
     sponsorship_payment_method = db.Column(db.String(50), nullable=True)
@@ -227,4 +228,92 @@ class AnimalNote(db.Model):
 
     def __repr__(self):
         return f"AnimalNote('{self.id}', '{self.date_added}')"
+
+
+class InstagramPost(db.Model):
+    """Stores scraped Instagram posts for the social media feed. Refreshed daily."""
+    __tablename__ = 'instagram_posts'
+
+    id = db.Column(db.Integer, primary_key=True)
+    post_url = db.Column(db.String(300), nullable=False, unique=True)
+    image_url = db.Column(db.String(500), nullable=True)   # thumbnail / display image
+    caption = db.Column(db.Text, nullable=True)
+    likes = db.Column(db.Integer, nullable=True, default=0)
+    comments = db.Column(db.Integer, nullable=True, default=0)
+    post_date = db.Column(db.DateTime, nullable=True)      # original post timestamp
+    scraped_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(IST))
+    shortcode = db.Column(db.String(50), nullable=True)    # IG post shortcode for embed
+
+    def __repr__(self):
+        return f"InstagramPost('{self.shortcode}', likes={self.likes})"
+
+
+class ScrapeLog(db.Model):
+    """Tracks the last successful scrape time for each social platform."""
+    __tablename__ = 'scrape_logs'
+
+    id = db.Column(db.Integer, primary_key=True)
+    platform = db.Column(db.String(50), nullable=False, unique=True)  # 'instagram'
+    last_scraped_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(IST))
+    status = db.Column(db.String(50), nullable=False, default='pending')  # 'success', 'failed'
+    post_count = db.Column(db.Integer, nullable=True, default=0)
+
+    def __repr__(self):
+        return f"ScrapeLog('{self.platform}', '{self.last_scraped_at}', '{self.status}')"
+
+
+
+class Event(db.Model):
+    """Admin-created SSO events shown on the public Events page."""
+    __tablename__ = 'events'
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(150), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    event_date = db.Column(db.DateTime, nullable=False)       # primary date shown
+    end_date = db.Column(db.DateTime, nullable=True)          # optional end date
+    location = db.Column(db.String(200), nullable=True)
+    image_file = db.Column(db.String(300), nullable=True)     # stored filename or URL
+    hashtag = db.Column(db.String(100), nullable=True)        # e.g. "adoptionDrive2026" (no #)
+    date_created = db.Column(db.DateTime, default=lambda: datetime.now(IST))
+    is_published = db.Column(db.Boolean, default=True)
+
+
+class PhysicalAdoptionRequest(db.Model):
+    __tablename__ = 'physical_adoption_requests'
+    id = db.Column(db.Integer, primary_key=True)
+    full_name = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(120), nullable=False)
+    phone = db.Column(db.String(20), nullable=False)
+    address = db.Column(db.Text, nullable=False)
+    housing_type = db.Column(db.String(50))       
+    has_yard = db.Column(db.Boolean, default=False)
+    has_other_pets = db.Column(db.Boolean, default=False)
+    other_pets_details = db.Column(db.Text, nullable=True)
+    has_children = db.Column(db.Boolean, default=False)
+    preferred_size = db.Column(db.String(50))     
+    preferred_age = db.Column(db.String(50))      
+    preferred_energy = db.Column(db.String(50))   
+    experience_level = db.Column(db.String(50))   
+    reason = db.Column(db.Text, nullable=False)
+    timestamp = db.Column(db.DateTime, default=lambda: datetime.now(IST))
+    status = db.Column(db.String(20), default='Pending')  # Pending, Reviewed, Matched
+
+class Story(db.Model):
+    __tablename__ = 'stories'
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(150), nullable=False)
+    video_file_id = db.Column(db.Integer, nullable=False)
+    uploaded_at = db.Column(db.DateTime, default=lambda: datetime.now(IST))
+    expires_at = db.Column(db.DateTime, nullable=False)
+    is_active = db.Column(db.Boolean, default=True)
+
+
+    @property
+    def is_upcoming(self):
+        return self.event_date >= datetime.now(IST).replace(tzinfo=None)
+
+    def __repr__(self):
+        return f"Event('{self.title}', '{self.event_date}')"
+
 

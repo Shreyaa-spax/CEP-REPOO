@@ -1,0 +1,78 @@
+{% extends "admin_layout.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0 text-dark"><i class="fas fa-play-circle me-2 text-danger"></i>Manage Stories (24h)</h2>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Upload New Story Card -->
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-white border-bottom-0 py-3 rounded-top-4">
+                <h5 class="fw-bold mb-0 text-primary">Upload New Story</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('main.upload_story') }}" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Story Title</label>
+                        <input type="text" class="form-control rounded-3" name="title" required
+                            placeholder="E.g., Rescue operation update">
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Video File (Max 50MB)</label>
+                        <input type="file" class="form-control rounded-3" name="video_file" accept="video/*" required>
+                        <div class="form-text small">Only video files (.mp4, .webm) are supported. Will auto-expire in
+                            24 hours.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 rounded-3 shadow-sm fw-bold">Upload to
+                        Feed</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Stories Grid -->
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div
+                class="card-header bg-white border-bottom-0 py-3 rounded-top-4 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0 text-dark">Currently Active Stories</h5>
+                <span class="badge bg-success rounded-pill px-3">{{ stories|length }} Active</span>
+            </div>
+            <div class="card-body bg-light rounded-bottom-4">
+                <div class="row g-3">
+                    {% for story in stories %}
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
+                            <video src="{{ url_for('main.serve_file', file_id=story.video_file_id) }}" class="w-100"
+                                style="height: 150px; object-fit: cover; background: #000;" muted loop
+                                onmouseover="this.play()" onmouseout="this.pause()"></video>
+                            <div class="card-body p-3">
+                                <h6 class="fw-bold text-truncate mb-1" title="{{ story.title }}">{{ story.title }}</h6>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <small class="text-muted"><i class="fas fa-clock me-1"></i>Expires in: <span
+                                            class="fw-bold text-danger">{{ (story.expires_at - now).seconds // 3600 }}h
+                                            {{ ((story.expires_at - now).seconds // 60) % 60 }}m</span></small>
+                                </div>
+                                <form method="POST" action="{{ url_for('main.delete_story', story_id=story.id) }}">
+                                    <button type="submit"
+                                        class="btn btn-sm btn-outline-danger w-100 rounded-3 btn-delete"><i
+                                            class="fas fa-trash me-1"></i>Stop Story</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="col-12 py-5 text-center text-muted">
+                        <i class="fas fa-video-slash fa-3x mb-3 opacity-25"></i>
+                        <p class="mb-0">No active stories found.</p>
+                        <p class="small">Upload a video to get started.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

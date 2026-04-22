@@ -31,10 +31,17 @@
                             <form method="POST" action="{{ url_for('main.add_to_virtual_adoption') }}"
                                 class="d-flex align-items-center">
                                 <input type="hidden" name="animal_id" value="{{ animal.id }}">
-                                <input type="number" step="0.01" class="form-control" name="monthly_cost"
-                                    placeholder="Monthly Cost" value="{{ animal.monthly_cost }}" required>
-                                <button type="submit" class="btn btn-sm btn-success fw-bold"><i class="fas fa-plus"></i>
+                                {% if animal.is_available_for_adoption %}
+                                <button type="submit" class="btn btn-sm btn-danger fw-bold"><i class="fas fa-minus"></i>
+                                    Remove</button>
+                                {% else %}
+                                <input type="number" step="0.01" class="form-control me-2" name="monthly_cost"
+                                    style="max-width: 150px;" placeholder="Monthly Cost"
+                                    value="{{ animal.monthly_cost }}" required>
+                                <button type="submit" class="btn btn-sm btn-success fw-bold text-nowrap"><i
+                                        class="fas fa-plus"></i>
                                     Put on Storefront</button>
+                                {% endif %}
                             </form>
                         </td>
                     </tr>

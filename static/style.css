@@ -12,3 +12,9 @@ a {
     display: inline-block;
     margin: 10px 0;
 }
+
+textarea[name="reason"] {
+    resize: none;
+    overflow: hidden;
+    min-height: 40px;
+}

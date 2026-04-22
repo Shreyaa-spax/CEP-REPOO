@@ -13,7 +13,7 @@ class Config:
     }
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     UPLOAD_FOLDER = os.path.join(basedir, 'uploads')
-    MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB limit for uploads
+    MAX_CONTENT_LENGTH = 50 * 1024 * 1024  # 50 MB limit for uploads (for video stories)
     BASE_URL = os.environ.get('BASE_URL', 'http://127.0.0.1:5000').rstrip('/')
     
     # Financial config
@@ -22,3 +22,12 @@ class Config:
     IFSC_CODE = os.environ.get('IFSC_CODE', 'ABCD0123456')
     BANK_NAME = os.environ.get('BANK_NAME', 'Bank of Demo')
     UPI_ID = os.environ.get('UPI_ID', 'demo@upi')
+
+    # Social Media config
+    FACEBOOK_PAGE_URL = os.environ.get('FACEBOOK_PAGE_URL', '#')
+    FACEBOOK_APP_ID = os.environ.get('FACEBOOK_APP_ID', '')
+    INSTAGRAM_URL = os.environ.get('INSTAGRAM_URL', '#')
+    ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', os.environ.get('MAIL_USERNAME', '#'))
+    # Comma-separated list of Instagram post URLs for the feed cards
+    INSTAGRAM_POSTS = os.environ.get('INSTAGRAM_POSTS', '')
+    GOOGLE_FORM_URL = os.environ.get('GOOGLE_FORM_URL', '')

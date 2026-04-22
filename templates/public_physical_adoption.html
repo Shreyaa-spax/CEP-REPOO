@@ -1,0 +1,202 @@
+{% extends "public_layout.html" %}
+
+{% block content %}
+<!-- ── Page Hero ────────────────────────────────────────────── -->
+<header class="page-section py-5 text-white"
+    style="background: linear-gradient(135deg, #10b981 0%, #047857 100%); padding-top: 7rem !important;">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <div class="container px-4 px-lg-5 text-center">
+        <span class="badge rounded-pill px-3 py-2 mb-3 fw-semibold"
+            style="background: rgba(255,255,255,0.2); color:#fff; letter-spacing:1px; font-size:0.75rem;">
+            <i class="fas fa-home me-2"></i>PHYSICAL ADOPTION
+        </span>
+        <h1 class="fw-bold display-5 mb-3">Find Your Best Friend</h1>
+        <p class="text-white-75 lead mb-0" style="max-width:800px; margin:0 auto;">
+            Give a Speechless Soul a loving, forever home. Fill out our adoption application below to help us match you
+            with the perfect companion.
+        </p>
+    </div>
+</header>
+
+<!-- ── Application Form ──────────────────────────────────── -->
+<section class="py-5" style="background:#f8f9fa;">
+    <div class="container px-4 px-lg-5">
+
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-5">
+                    <div class="card-header bg-white border-bottom p-4">
+                        <h4 class="fw-bold mb-1">Adoption Application</h4>
+                        <p class="text-muted small mb-0">Please fill out this form accurately. Our team will review your
+                            application and suggest matches.</p>
+                    </div>
+
+                    <div class="card-body p-4 p-md-5">
+                        <form method="POST" action="{{ url_for('main.public_physical_adoption') }}">
+                            {{ form.hidden_tag() }}
+
+                            <!-- ── Section 1: Personal Info ── -->
+                            <h5 class="fw-bold mb-3 text-primary border-bottom pb-2">1. Personal Information</h5>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    {{ form.full_name.label(class="form-label fw-semibold") }}
+                                    {{ form.full_name(class="form-control rounded-3" + (" is-invalid" if
+                                    form.full_name.errors else "")) }}
+                                    {% for error in form.full_name.errors %}<div class="invalid-feedback">{{ error }}
+                                    </div>{% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    {{ form.email.label(class="form-label fw-semibold") }}
+                                    {{ form.email(class="form-control rounded-3" + (" is-invalid" if form.email.errors
+                                    else "")) }}
+                                    {% for error in form.email.errors %}<div class="invalid-feedback">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    {{ form.phone.label(class="form-label fw-semibold") }}
+                                    {{ form.phone(class="form-control rounded-3" + (" is-invalid" if form.phone.errors
+                                    else "")) }}
+                                    {% for error in form.phone.errors %}<div class="invalid-feedback">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    {{ form.address.label(class="form-label fw-semibold") }}
+                                    {{ form.address(class="form-control rounded-3" + (" is-invalid" if
+                                    form.address.errors else "")) }}
+                                    {% for error in form.address.errors %}<div class="invalid-feedback">{{ error }}
+                                    </div>{% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- ── Section 2: Home Environment ── -->
+                            <h5 class="fw-bold mb-3 text-primary border-bottom pb-2">2. Home Environment</h5>
+                            <div class="row g-3 mb-4 align-items-center">
+                                <div class="col-md-6">
+                                    {{ form.housing_type.label(class="form-label fw-semibold") }}
+                                    {{ form.housing_type(class="form-select rounded-3" + (" is-invalid" if
+                                    form.housing_type.errors else "")) }}
+                                    {% for error in form.housing_type.errors %}<div class="invalid-feedback">{{ error }}
+                                    </div>{% endfor %}
+                                </div>
+                                <div class="col-md-6 pt-md-4">
+                                    <div class="form-check form-switch fs-5">
+                                        {{ form.has_yard(class="form-check-input") }}
+                                        {{ form.has_yard.label(class="form-check-label fs-6 fw-semibold mt-1") }}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check form-switch fs-5">
+                                        {{ form.has_children(class="form-check-input") }}
+                                        {{ form.has_children.label(class="form-check-label fs-6 fw-semibold mt-1") }}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check form-switch fs-5">
+                                        {{ form.has_other_pets(class="form-check-input") }}
+                                        {{ form.has_other_pets.label(class="form-check-label fs-6 fw-semibold mt-1") }}
+                                    </div>
+                                </div>
+                                <div class="col-12 mt-2">
+                                    {{ form.other_pets_details.label(class="form-label fw-semibold small text-muted") }}
+                                    {{ form.other_pets_details(class="form-control rounded-3" + (" is-invalid" if
+                                    form.other_pets_details.errors else ""), placeholder="E.g. 2 cats, 1 small dog (if
+                                    applicable)") }}
+                                    {% for error in form.other_pets_details.errors %}<div class="invalid-feedback">{{
+                                        error }}</div>{% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- ── Section 3: Dog Preferences ── -->
+                            <h5 class="fw-bold mb-3 text-primary border-bottom pb-2">3. Dog Preferences</h5>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    {{ form.experience_level.label(class="form-label fw-semibold") }}
+                                    {{ form.experience_level(class="form-select rounded-3" + (" is-invalid" if
+                                    form.experience_level.errors else "")) }}
+                                    {% for error in form.experience_level.errors %}<div class="invalid-feedback">{{
+                                        error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    {{ form.preferred_size.label(class="form-label fw-semibold") }}
+                                    {{ form.preferred_size(class="form-select rounded-3" + (" is-invalid" if
+                                    form.preferred_size.errors else "")) }}
+                                    {% for error in form.preferred_size.errors %}<div class="invalid-feedback">{{ error
+                                        }}</div>{% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    {{ form.preferred_age.label(class="form-label fw-semibold") }}
+                                    {{ form.preferred_age(class="form-select rounded-3" + (" is-invalid" if
+                                    form.preferred_age.errors else "")) }}
+                                    {% for error in form.preferred_age.errors %}<div class="invalid-feedback">{{ error
+                                        }}</div>{% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    {{ form.preferred_energy.label(class="form-label fw-semibold") }}
+                                    {{ form.preferred_energy(class="form-select rounded-3" + (" is-invalid" if
+                                    form.preferred_energy.errors else "")) }}
+                                    {% for error in form.preferred_energy.errors %}<div class="invalid-feedback">{{
+                                        error }}</div>{% endfor %}
+                                </div>
+                                <div class="col-12">
+                                    {{ form.reason.label(class="form-label fw-semibold") }}
+                                    {{ form.reason(
+                                    id="reasonBox",
+                                    class="form-control rounded-3" + (" is-invalid" if form.reason.errors else ""),
+                                    rows=1,
+                                    placeholder="Tell us a little bit about why you want to adopt a dog..."
+                                    ) }}
+
+                                    {% for error in form.reason.errors %}
+                                    <div class="invalid-feedback">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                                <script>
+                                    const textarea = document.getElementById("reasonBox");
+
+                                    function autoResize() {
+                                        textarea.style.height = "auto";
+                                        textarea.style.height = textarea.scrollHeight + "px";
+                                    }
+
+                                    textarea.addEventListener("input", autoResize);
+                                    window.addEventListener("load", autoResize);
+                                </script>
+                            </div>
+
+                            <div class="d-grid mt-5">
+                                <button type="submit" class="btn btn-primary btn-lg rounded-pill fw-bold shadow-sm">
+                                    Submit Application <i class="fas fa-paper-plane ms-2"></i>
+                                </button>
+                                <p class="text-center text-muted small mt-3 mb-0">
+                                    By submitting, you agree to our <a href="#">Terms & Conditions</a> regarding
+                                    adoption.
+                                </p>
+                            </div>
+
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Info Box -->
+                <div class="card bg-primary text-white border-0 rounded-4 p-4 shadow-sm">
+                    <div class="d-flex gap-3 align-items-start">
+                        <i class="fas fa-info-circle fa-2x mt-1 opacity-75"></i>
+                        <div>
+                            <h5 class="fw-bold mb-2">What happens next?</h5>
+                            <p class="mb-0 opacity-75 small">
+                                Once submitted, you'll instantly see all our available dogs. Our adoption counselors
+                                will review your preferences and contact you within 48 hours to discuss potential
+                                matches, schedule a meet-and-greet, and guide you through the remaining steps.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</section>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+{% endblock %}

@@ -14,6 +14,8 @@ from sqlalchemy import func
 
 @main.route("/")
 def index():
+    from flask import current_app
+    from app.models import InstagramPost
     active_campaigns = sum(1 for c in Campaign.query.all() if c.status == 'Active' and c.title != 'General Fund')
     total_donations = db.session.query(func.sum(Donation.amount)).filter_by(payment_status='success').scalar() or 0.0
     total_animals = Animal.query.count()
@@ -21,11 +23,25 @@ def index():
     # Get 3 newest active campaigns for the featured section
     featured_campaigns = Campaign.query.filter(Campaign.is_complete == False, Campaign.title != 'General Fund').order_by(Campaign.date_created.desc()).limit(3).all()
     
+    # Load scraped Instagram posts from DB (latest 6)
+    ig_posts = InstagramPost.query.order_by(InstagramPost.scraped_at.desc()).limit(6).all()
+    
+    facebook_page_url = current_app.config.get('FACEBOOK_PAGE_URL', '#')
+    instagram_url = current_app.config.get('INSTAGRAM_URL', '#')
+    admin_email = current_app.config.get('ADMIN_EMAIL', '#')
+    
     return render_template('index.html', title='Home', 
                            active_campaigns=active_campaigns, 
                            total_raised=total_donations, 
                            total_animals=total_animals,
-                           featured_campaigns=featured_campaigns)
+                           featured_campaigns=featured_campaigns,
+                           ig_posts=ig_posts,
+                           facebook_page_url=facebook_page_url,
+                           instagram_url=instagram_url,
+                           admin_email=admin_email)
+
+
+
 
 @main.route("/public_campaigns")
 def public_campaigns():
@@ -207,6 +223,27 @@ def update_trip_status(trip_id):
         if new_status == 'Completed':
             subject = "Thank You for Visiting SSO NGO 💛"
             text_body = f"Hello,\n\nWe’re so happy to share that your visit on {formatted_date} has been successfully marked as Completed.\n\nIt was truly a pleasure hosting you and your group. We hope the experience with our rescued animals sparked empathy, learning, and a few unforgettable smiles along the way.\n\nThank you for choosing to spend your time with us and for being a part of our mission.\n\nWith gratitude,\nTeam SSO NGO"
+            
+            # Send the separate certificate email directly from backend
+            try:
+                from app.email_sender import send_email
+                from app.utils import generate_certificate_pdf
+                
+                cert_subject = "Your Visit Certificate - SSO NGO"
+                cert_body = f"Hello,\n\nThank you again for visiting us on {formatted_date}.\n\nPlease find your official Visit Certificate attached to this email as a token of our appreciation!\n\nWarm regards,\nTeam SSO NGO"
+                
+                context = {
+                    'visitor_name': trip.school_name,
+                    'visit_date': formatted_date,
+                    'certificate_id': f"TV{trip.id:04d}"
+                }
+                pdf_bytes = generate_certificate_pdf('certificate_trip_visit', context)
+                attachment_name = f"Visit_Certificate_{trip.id}.pdf"
+                
+                send_email(trip.contact_email, cert_subject, cert_body, attachment_data=pdf_bytes, attachment_name=attachment_name)
+            except Exception as e:
+                print(f"Failed to send trip certificate email: {e}")
+                
         elif new_status == 'Rejected':
             subject = "Update on Your Trip Request"
             text_body = f"Hello,\n\nThank you for your interest in visiting SSO NGO.\n\nWe regret to inform you that your booking request for {formatted_date} could not be accommodated at this time. This may be due to scheduling limitations or capacity constraints.\n\nWe truly appreciate your understanding and would love to welcome you on another available date. Please feel free to reach out to reschedule — we’d be happy to help.\n\nWarm regards,\nTeam SSO NGO"
@@ -328,19 +365,43 @@ def public_donate_step2(campaign_id):
         
     return render_template('public_donate_step2.html', title=f'Complete Donation to {campaign.title}', campaign=campaign, form=form, amount=amount, qr_base64=qr_base64)
 
+@main.route("/admin/scrape-instagram", methods=['POST'])
+@login_required
+def admin_scrape_instagram():
+    """Manually trigger Instagram scraping from the admin panel."""
+    from app.scraper import run_instagram_scrape
+    from flask import current_app
+    import threading
+    # Run in a background thread so the request doesn't time out
+    t = threading.Thread(target=run_instagram_scrape, args=[current_app._get_current_object()])
+    t.daemon = True
+    t.start()
+    flash('Instagram scrape started in the background. Refresh in ~30 seconds to see results.', 'info')
+    return redirect(url_for('main.dashboard'))
+
+
 @main.route("/dashboard")
 @login_required
 def dashboard():
+    from app.models import ScrapeLog, InstagramPost
     campaigns_count = Campaign.query.filter(Campaign.title != 'General Fund').count()
     active_campaigns = sum(1 for c in Campaign.query.all() if c.status == 'Active' and c.title != 'General Fund')
     donations_count = Donation.query.count()
     total_raised = sum(c.total_raised for c in Campaign.query.all())
     
+    # Scrape status
+    scrape_log = ScrapeLog.query.filter_by(platform='instagram').first()
+    ig_post_count = InstagramPost.query.count()
+
+    
     return render_template('dashboard.html', title='Dashboard', 
                            campaigns_count=campaigns_count,
                            active_campaigns=active_campaigns,
                            donations_count=donations_count,
-                           total_raised=total_raised)
+                           total_raised=total_raised,
+                           scrape_log=scrape_log,
+                           ig_post_count=ig_post_count)
+
 
 @main.route("/campaigns")
 @login_required
@@ -481,28 +542,33 @@ def virtual_adoption():
     animals = Animal.query.filter_by(is_available_for_adoption=True).order_by(Animal.date_added.desc()).paginate(page=page, per_page=12)
     return render_template('virtual_adoption.html', title='Virtual Adoption', animals=animals)
 
-@main.route("/virtual-adoption/add", methods=['GET', 'POST'])
+@main.route("/virtual-adoption/toggle", methods=['GET', 'POST'])
 @login_required
 def add_to_virtual_adoption():
     if request.method == 'POST':
         animal_id = request.form.get('animal_id', type=int)
-        monthly_cost = request.form.get('monthly_cost', type=float)
-        
         animal = Animal.query.get_or_404(animal_id)
-        if not monthly_cost or monthly_cost <= 0:
-            flash(f'Please provide a valid monthly cost for {animal.name}.', 'danger')
-            return redirect(url_for('main.add_to_virtual_adoption'))
+        
+        if animal.is_available_for_adoption:
+            animal.is_available_for_adoption = False
+            status_text = "removed from"
+        else:
+            monthly_cost = request.form.get('monthly_cost', type=float)
+            if not monthly_cost or monthly_cost <= 0:
+                flash(f'Please provide a valid monthly cost for {animal.name}.', 'danger')
+                return redirect(url_for('main.add_to_virtual_adoption'))
+            animal.is_available_for_adoption = True
+            animal.monthly_cost = monthly_cost
+            status_text = "now available for"
             
-        animal.is_available_for_adoption = True
-        animal.monthly_cost = monthly_cost
         db.session.commit()
-        flash(f'{animal.name} is now available for Virtual Adoption!', 'success')
-        return redirect(url_for('main.virtual_adoption'))
+        flash(f'{animal.name} is {status_text} Virtual Adoption!', 'success')
+        return redirect(url_for('main.add_to_virtual_adoption'))
         
     page = request.args.get('page', 1, type=int)
-    # Only show animals not currently available for adoption
-    animals = Animal.query.filter_by(is_available_for_adoption=False).order_by(Animal.date_added.desc()).paginate(page=page, per_page=12)
-    return render_template('add_to_virtual_adoption.html', title='Add to Virtual Adoption', animals=animals)
+    # Show all animals so admins can manage the virtual adoption roster
+    animals = Animal.query.order_by(Animal.date_added.desc()).paginate(page=page, per_page=12)
+    return render_template('add_to_virtual_adoption.html', title='Manage Virtual Adoption Roster', animals=animals)
 
 @main.route("/animals")
 @login_required
@@ -546,6 +612,7 @@ def new_animal():
             location_found=form.location_found.data,
             monthly_cost=form.monthly_cost.data if form.monthly_cost.data else 0.0,
             is_available_for_adoption=False,
+            is_physically_adoptable=False,
             image_file=uploaded_file.id if uploaded_file else None
         )
 
@@ -749,11 +816,31 @@ def verify_donation(donation_id):
             flash(f"Donation #{donation.id} successfully approved.", "success")
             
         from app.email_sender import send_email
+        from app.utils import generate_certificate_pdf
+        
         subject = "Thank You! Your Donation Has Been Verified"
         campaign_name = donation.campaign.title if donation.campaign else 'General Fund'
         payment_date = donation.timestamp.strftime('%B %d, %Y') if donation.timestamp else 'recently'
         text_body = f"Dear {donation.donor_name},\n\nWe are overjoyed to let you know that your generous donation of ₹{donation.amount} for the '{campaign_name}', paid on {payment_date}, has been successfully processed and verified.\n\nYour support means the world to us and the animals we are fighting for every single day. Thank you for your immense kindness!\n\nWarmest regards,\nThe SSO NGO Rescue Team"
-        send_email(donation.donor_email, subject, text_body)
+        
+        # Generate the correct certificate
+        pdf_bytes = None
+        attachment_name = f"Donation_Certificate_{donation.id}.pdf"
+        
+        context = {
+            'donor_name': donation.donor_name,
+            'amount': f"{donation.amount:,.2f}",
+            'donation_date': payment_date,
+            'certificate_id': f"{donation.id:06d}"
+        }
+        
+        if donation.campaign and donation.campaign.title != 'General Fund':
+            context['campaign_name'] = donation.campaign.title
+            pdf_bytes = generate_certificate_pdf('certificate_campaign', context)
+        else:
+            pdf_bytes = generate_certificate_pdf('certificate_general', context)
+            
+        send_email(donation.donor_email, subject, text_body, attachment_data=pdf_bytes, attachment_name=attachment_name)
     elif action == 'reject':
         donation.payment_status = 'failed'
         # Revert campaign total if needed (not needed since total_raised uses property)
@@ -775,11 +862,24 @@ def verify_sponsorship(animal_id):
         flash(f"Sponsorship payment for {animal.name} approved. Adoption activated!", "success")
         
         from app.email_sender import send_email
+        from app.utils import generate_certificate_pdf
+        
         if animal.sponsor:
             subject = f"Thank You! Your Virtual Sponsorship for {animal.name} is Active"
             payment_date = animal.sponsorship_start_date.strftime('%B %d, %Y') if animal.sponsorship_start_date else 'recently'
             text_body = f"Dear {animal.sponsor.name},\n\nWe are thrilled to confirm that your sponsorship payment of ₹{animal.monthly_cost} for {animal.name}, paid on {payment_date}, has been successfully verified! Your virtual adoption is now fully active.\n\nYour ongoing commitment ensures that {animal.name} will receive the best possible medical attention, shelter, and love. Thank you so much for being their guardian angel.\n\nWith boundless gratitude,\nThe SSO NGO Rescue Team"
-            send_email(animal.sponsor.email, subject, text_body)
+            
+            # Generate Virtual Adoption Certificate
+            context = {
+                'sponsor_name': animal.sponsor.name,
+                'animal_name': f"Guardian of {animal.name}",
+                'start_date': payment_date,
+                'certificate_id': f"VA{animal.id:04d}"
+            }
+            pdf_bytes = generate_certificate_pdf('certificate_virtual_adoption', context)
+            attachment_name = f"{animal.name}_Adoption_Certificate.pdf"
+            
+            send_email(animal.sponsor.email, subject, text_body, attachment_data=pdf_bytes, attachment_name=attachment_name)
     elif action == 'reject':
         animal.sponsorship_payment_status = 'failed'
         animal.is_sponsored = False
@@ -790,16 +890,6 @@ def verify_sponsorship(animal_id):
         
     db.session.commit()
     return redirect(url_for('main.verify_payments'))
-
-@main.route("/file/<int:file_id>")
-def serve_file(file_id):
-    upload = UploadedFile.query.get_or_404(file_id)
-    return send_file(
-        io.BytesIO(upload.data),
-        mimetype=upload.mimetype,
-        as_attachment=False,
-        download_name=upload.filename
-    )
 
 @main.route("/donors")
 @login_required
@@ -948,3 +1038,313 @@ def admin_animal_locations():
         .all()
     )
     return render_template('admin_animal_locations.html', title='Animal Location Tracker', animals=located_animals)
+
+
+# ── Events ─────────────────────────────────────────────────────────
+
+@main.route("/events")
+def public_events():
+    from app.models import Event
+    from flask import current_app
+    from datetime import datetime
+    now = datetime.utcnow()
+    published = Event.query.filter_by(is_published=True).order_by(Event.event_date.asc()).all()
+    upcoming_events = [e for e in published if e.event_date >= now]
+    past_events = list(reversed([e for e in published if e.event_date < now]))
+    return render_template('public_events.html', title='SSO Events',
+                           upcoming_events=upcoming_events,
+                           past_events=past_events,
+                           instagram_url=current_app.config.get('INSTAGRAM_URL', '#'))
+
+
+@main.route("/events/social")
+def public_events_social():
+    from app.models import InstagramPost
+    from flask import current_app
+    ig_posts = InstagramPost.query.order_by(InstagramPost.scraped_at.desc()).limit(6).all()
+    return render_template('public_events_social.html', title='#SSO Social Feed',
+                           ig_posts=ig_posts,
+                           facebook_page_url=current_app.config.get('FACEBOOK_PAGE_URL', '#'),
+                           instagram_url=current_app.config.get('INSTAGRAM_URL', '#'))
+
+
+@main.route("/admin/events")
+@login_required
+def admin_events():
+    from app.models import Event
+    events = Event.query.order_by(Event.event_date.desc()).all()
+    return render_template('admin_events.html', title='Events', events=events)
+
+
+@main.route("/admin/events/create", methods=['GET', 'POST'])
+@login_required
+def admin_create_event():
+    from app.models import Event
+    from datetime import datetime
+    if request.method == 'POST':
+        title = request.form.get('title', '').strip()
+        description = request.form.get('description', '').strip()
+        event_date_str = request.form.get('event_date', '')
+        end_date_str = request.form.get('end_date', '')
+        location = request.form.get('location', '').strip()
+        image_file = request.form.get('image_file', '').strip()
+        hashtag = request.form.get('hashtag', '').strip().lstrip('#')
+        is_published = 'is_published' in request.form
+
+        if not title or not description or not event_date_str:
+            flash('Title, description, and date are required.', 'danger')
+            return redirect(url_for('main.admin_create_event'))
+
+        event_date = datetime.strptime(event_date_str, '%Y-%m-%dT%H:%M')
+        end_date = datetime.strptime(end_date_str, '%Y-%m-%dT%H:%M') if end_date_str else None
+
+        event = Event(
+            title=title,
+            description=description,
+            event_date=event_date,
+            end_date=end_date,
+            location=location or None,
+            image_file=image_file or None,
+            hashtag=hashtag or None,
+            is_published=is_published,
+        )
+        db.session.add(event)
+        db.session.commit()
+        flash(f'Event "{title}" created!', 'success')
+        return redirect(url_for('main.admin_events'))
+
+    return render_template('admin_event_form.html', title='New Event', event=None)
+
+
+@main.route("/admin/events/<int:event_id>/edit", methods=['GET', 'POST'])
+@login_required
+def admin_edit_event(event_id):
+    from app.models import Event
+    from datetime import datetime
+    event = Event.query.get_or_404(event_id)
+    if request.method == 'POST':
+        event.title = request.form.get('title', '').strip()
+        event.description = request.form.get('description', '').strip()
+        event_date_str = request.form.get('event_date', '')
+        end_date_str = request.form.get('end_date', '')
+        event.location = request.form.get('location', '').strip() or None
+        event.image_file = request.form.get('image_file', '').strip() or None
+        event.hashtag = request.form.get('hashtag', '').strip().lstrip('#') or None
+        event.is_published = 'is_published' in request.form
+
+        if not event.title or not event.description or not event_date_str:
+            flash('Title, description, and date are required.', 'danger')
+            return redirect(url_for('main.admin_edit_event', event_id=event_id))
+
+        event.event_date = datetime.strptime(event_date_str, '%Y-%m-%dT%H:%M')
+        event.end_date = datetime.strptime(end_date_str, '%Y-%m-%dT%H:%M') if end_date_str else None
+
+        db.session.commit()
+        flash(f'Event "{event.title}" updated!', 'success')
+        return redirect(url_for('main.admin_events'))
+
+    return render_template('admin_event_form.html', title='Edit Event', event=event)
+
+
+@main.route("/admin/events/<int:event_id>/delete", methods=['POST'])
+@login_required
+def admin_delete_event(event_id):
+    from app.models import Event
+    event = Event.query.get_or_404(event_id)
+    title = event.title
+    db.session.delete(event)
+    db.session.commit()
+    flash(f'Event "{title}" deleted.', 'success')
+    return redirect(url_for('main.admin_events'))
+
+
+# ── Contact ────────────────────────────────────────────────────────
+
+@main.route("/contact")
+def public_contact():
+    from flask import current_app
+    return render_template('public_contact.html', title='Contact Us',
+                           google_form_url=current_app.config.get('GOOGLE_FORM_URL'),
+                           admin_email=current_app.config.get('ADMIN_EMAIL'),
+                           facebook_page_url=current_app.config.get('FACEBOOK_PAGE_URL'),
+                           instagram_url=current_app.config.get('INSTAGRAM_URL'))
+
+
+# ── Physical Adoption ──────────────────────────────────────────────
+
+@main.route("/physical-adoption", methods=['GET', 'POST'])
+def public_physical_adoption():
+    from app.forms import PhysicalAdoptionForm
+    from app.models import PhysicalAdoptionRequest
+    form = PhysicalAdoptionForm()
+    
+    if form.validate_on_submit():
+        request_record = PhysicalAdoptionRequest(
+            full_name=form.full_name.data,
+            email=form.email.data,
+            phone=form.phone.data,
+            address=form.address.data,
+            housing_type=form.housing_type.data,
+            has_yard=form.has_yard.data,
+            has_other_pets=form.has_other_pets.data,
+            other_pets_details=form.other_pets_details.data if form.has_other_pets.data else None,
+            has_children=form.has_children.data,
+            preferred_size=form.preferred_size.data,
+            preferred_age=form.preferred_age.data,
+            preferred_energy=form.preferred_energy.data,
+            experience_level=form.experience_level.data,
+            reason=form.reason.data
+        )
+        db.session.add(request_record)
+        db.session.commit()
+        
+        session['adoption_name'] = form.full_name.data.split()[0]
+        return redirect(url_for('main.public_physical_adoption_results'))
+        
+    return render_template('public_physical_adoption.html', title='Physical Adoption', form=form)
+
+@main.route("/physical-adoption/results")
+def public_physical_adoption_results():
+    if 'adoption_name' not in session:
+        return redirect(url_for('main.public_physical_adoption'))
+    
+    from app.models import Animal
+    animals = Animal.query.filter_by(is_physically_adoptable=True).order_by(Animal.id.desc()).all()
+    return render_template('public_physical_adoption_results.html', title='Adoption Matches', animals=animals)
+
+@main.route("/admin/physical-adoptions")
+@login_required
+def admin_physical_adoptions():
+    from app.models import PhysicalAdoptionRequest
+    requests = PhysicalAdoptionRequest.query.order_by(PhysicalAdoptionRequest.timestamp.desc()).all()
+    return render_template('admin_physical_adoptions.html', title='Physical Adoption Requests', requests=requests)
+
+@main.route("/admin/physical-adoption/<int:request_id>/status", methods=['POST'])
+@login_required
+def update_physical_adoption_status(request_id):
+    from app.models import PhysicalAdoptionRequest
+    req = PhysicalAdoptionRequest.query.get_or_404(request_id)
+    new_status = request.form.get('status')
+    if new_status in ['Pending', 'Reviewed', 'Matched', 'Rejected']:
+        req.status = new_status
+        db.session.commit()
+        flash(f'Adoption request #{req.id} status updated to {new_status}.', 'success')
+    else:
+        flash('Invalid status.', 'danger')
+    return redirect(url_for('main.admin_physical_adoptions'))
+
+@main.route("/admin/physical-adoption/toggle", methods=['GET', 'POST'])
+@login_required
+def add_to_physical_adoption():
+    from app.models import Animal
+    if request.method == 'POST':
+        animal_id = request.form.get('animal_id', type=int)
+        animal = Animal.query.get_or_404(animal_id)
+        
+        # Toggle status
+        animal.is_physically_adoptable = not animal.is_physically_adoptable
+        db.session.commit()
+        
+        status_text = "now available" if animal.is_physically_adoptable else "removed from"
+        flash(f'{animal.name} is {status_text} Physical Adoption!', 'success')
+        return redirect(url_for('main.add_to_physical_adoption'))
+        
+    page = request.args.get('page', 1, type=int)
+    # Show all animals so admins can manage the physical adoption roster
+    animals = Animal.query.order_by(Animal.date_added.desc()).paginate(page=page, per_page=12)
+    return render_template('add_to_physical_adoption.html', title='Manage Physical Adoption Roster', animals=animals)
+
+# ── Admin Stories ────────────────────────────────────────────────────────
+
+@main.route("/admin/stories")
+@login_required
+def admin_stories():
+    from app.models import Story
+    from datetime import datetime
+    now = datetime.now()
+    
+    expired_stories = Story.query.filter(Story.expires_at <= now, Story.is_active == True).all()
+    for s in expired_stories:
+        s.is_active = False
+    db.session.commit()
+    
+    active_stories = Story.query.filter_by(is_active=True).order_by(Story.uploaded_at.desc()).all()
+    return render_template('admin_stories.html', title='Manage Stories', stories=active_stories, now=now)
+
+@main.route("/admin/story/upload", methods=['POST'])
+@login_required
+def upload_story():
+    from app.models import Story, UploadedFile
+    from werkzeug.utils import secure_filename
+    from datetime import datetime, timedelta
+    
+    title = request.form.get('title')
+    video_file = request.files.get('video_file')
+    
+    if not title or not video_file or video_file.filename == '':
+        flash('Title and video file are required.', 'danger')
+        return redirect(url_for('main.admin_stories'))
+        
+    filename = secure_filename(video_file.filename)
+    mimetype = video_file.content_type
+    
+    # Max size check: roughly 50MB
+    blob = video_file.read()
+    if len(blob) > 50 * 1024 * 1024:
+        flash('Video file exceeds 50MB limit.', 'danger')
+        return redirect(url_for('main.admin_stories'))
+        
+    uploaded_file = UploadedFile(filename=filename, data=blob, mimetype=mimetype)
+    db.session.add(uploaded_file)
+    db.session.commit()
+    
+    now = datetime.now()
+    story = Story(
+        title=title,
+        video_file_id=uploaded_file.id,
+        uploaded_at=now,
+        expires_at=now + timedelta(hours=24),
+        is_active=True
+    )
+    db.session.add(story)
+    db.session.commit()
+    
+    flash('Story uploaded successfully! It will be active for 24 hours.', 'success')
+    return redirect(url_for('main.admin_stories'))
+
+@main.route("/file/<int:file_id>")
+def serve_file(file_id):
+    from app.models import UploadedFile
+    from flask import Response, request
+    
+    file_record = UploadedFile.query.get_or_404(file_id)
+    response = Response(file_record.data, mimetype=file_record.mimetype)
+    response.headers.add('Accept-Ranges', 'bytes')
+    return response.make_conditional(request)
+
+@main.route("/admin/story/<int:story_id>/delete", methods=['POST'])
+@login_required
+def delete_story(story_id):
+    from app.models import Story
+    story = Story.query.get_or_404(story_id)
+    story.is_active = False
+    db.session.commit()
+    flash('Story has been stopped and removed from public feed.', 'success')
+    return redirect(url_for('main.admin_stories'))
+
+@main.route("/stories")
+def public_stories():
+    from app.models import Story
+    from datetime import datetime
+    now = datetime.now()
+    
+    expired = Story.query.filter(Story.expires_at <= now, Story.is_active == True).all()
+    for s in expired:
+        s.is_active = False
+    db.session.commit()
+    
+    active_stories = Story.query.filter_by(is_active=True).order_by(Story.uploaded_at.desc()).all()
+    return render_template('public_stories.html', title='Live Updates', stories=active_stories, now=now)
+
+
+

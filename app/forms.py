@@ -112,3 +112,37 @@ class ResetPasswordForm(FlaskForm):
     password = PasswordField('New Password', validators=[DataRequired(), Length(min=6)])
     confirm_password = PasswordField('Confirm Password', validators=[DataRequired(), EqualTo('password', message='Passwords must match')])
     submit = SubmitField('Reset Password')
+
+
+class PhysicalAdoptionForm(FlaskForm):
+    full_name = StringField('Full Name', validators=[DataRequired(), Length(max=100)])
+    email = StringField('Email Address', validators=[DataRequired(), Email(), Length(max=120)])
+    phone = StringField('Phone Number', validators=[DataRequired(), Length(max=20)])
+    address = StringField('Full Address', validators=[DataRequired()])
+    
+    housing_type = SelectField('Housing Type', 
+                               choices=[('Apartment', 'Apartment'), ('Independent House', 'Independent House'), ('Farm/Villa', 'Farm/Villa')], 
+                               validators=[DataRequired()])
+    has_yard = BooleanField('Do you have a fenced yard?', default=False)
+    
+    has_other_pets = BooleanField('Do you currently have other pets?', default=False)
+    other_pets_details = StringField('If yes, please describe (breed, age)', validators=[Optional()])
+    
+    has_children = BooleanField('Are there children (under 12) in the house?', default=False)
+    
+    preferred_size = SelectField('Preferred Dog Size', 
+                                 choices=[('Any', 'Any Size'), ('Small', 'Small'), ('Medium', 'Medium'), ('Large', 'Large')], 
+                                 default='Any')
+    preferred_age = SelectField('Preferred Dog Age', 
+                                choices=[('Any', 'Any Age'), ('Puppy', 'Puppy (< 1 yr)'), ('Adult', 'Adult (1-7 yrs)'), ('Senior', 'Senior (7+ yrs)')], 
+                                default='Any')
+    preferred_energy = SelectField('Preferred Energy Level', 
+                                   choices=[('Any', 'Any'), ('Low', 'Low (Couch Potato)'), ('Medium', 'Medium (Daily Walks)'), ('High', 'High (Active/Running)')], 
+                                   default='Any')
+    
+    experience_level = SelectField('Your Dog Experience Level', 
+                                   choices=[('First-time', 'First-time Owner'), ('Experienced', 'Experienced Owner')], 
+                                   validators=[DataRequired()])
+    
+    reason = StringField('Why do you want to adopt a dog?', validators=[DataRequired(), Length(min=10)])
+    submit = SubmitField('Submit Adoption Request')

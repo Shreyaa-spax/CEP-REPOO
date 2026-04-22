@@ -12,8 +12,10 @@ def get_smtp_config():
     default_sender = os.environ.get('MAIL_DEFAULT_SENDER', username)
     return server, port, use_tls, username, password, default_sender
 
-def send_email(to_email, subject, text_body, html_body=None):
-    """Sends an email using the EmailMessage API."""
+def send_email(to_email, subject, text_body, html_body=None, attachment_data=None, attachment_name=None):
+    """Sends an email using the EmailMessage API.
+    Optionally attaches a file if attachment_data (bytes) and attachment_name are provided.
+    """
     server, port, use_tls, username, password, default_sender = get_smtp_config()
     
     if not username or not password:
@@ -35,6 +37,10 @@ def send_email(to_email, subject, text_body, html_body=None):
     # Attach the HTML version if provided
     if html_body:
         msg.add_alternative(html_body, subtype='html')
+
+    # Add attachment if provided (in-memory bytes)
+    if attachment_data and attachment_name:
+        msg.add_attachment(attachment_data, maintype='application', subtype='pdf', filename=attachment_name)
 
     try:
         with smtplib.SMTP(server, port) as smtp:

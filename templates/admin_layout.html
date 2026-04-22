@@ -11,6 +11,10 @@
                 href="{{ url_for('main.dashboard') }}">
                 <i class="fas fa-tachometer-alt me-2"></i>Dashboard
             </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if 'story' in request.endpoint or 'stories' in request.endpoint %}active{% endif %}"
+                href="{{ url_for('main.admin_stories') }}">
+                <i class="fas fa-play-circle me-2 text-danger"></i>Stories
+            </a>
             <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if 'campaign' in request.endpoint %}active{% endif %}"
                 href="{{ url_for('main.campaigns') }}">
                 <i class="fas fa-bullhorn me-2"></i>Campaigns
@@ -35,6 +39,18 @@
                 href="{{ url_for('main.virtual_adoption') }}">
                 <i class="fas fa-paw me-2"></i>Virtual Adoption
             </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.add_to_virtual_adoption'] %}active{% endif %}"
+                href="{{ url_for('main.add_to_virtual_adoption') }}">
+                <i class="fas fa-tasks me-2"></i>Manage Virtual Roster
+            </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.admin_physical_adoptions'] %}active{% endif %}"
+                href="{{ url_for('main.admin_physical_adoptions') }}">
+                <i class="fas fa-home me-2"></i>Adoption Requests
+            </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.add_to_physical_adoption'] %}active{% endif %}"
+                href="{{ url_for('main.add_to_physical_adoption') }}">
+                <i class="fas fa-tasks me-2"></i>Manage Adoptable Dogs
+            </a>
             <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.donations'] %}active{% endif %}"
                 href="{{ url_for('main.donations') }}">
                 <i class="fas fa-hand-holding-heart me-2"></i>Donations
@@ -55,6 +71,11 @@
                 href="{{ url_for('main.admin_trips') }}">
                 <i class="fas fa-bus-alt me-2"></i>Trip Bookings
             </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if 'event' in request.endpoint %}active{% endif %}"
+                href="{{ url_for('main.admin_events') }}">
+                <i class="fas fa-calendar-alt me-2"></i>Events
+            </a>
+
         </div>
     </div>
 

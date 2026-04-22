@@ -113,4 +113,204 @@
         </div>
     </div>
 </section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SOCIAL MEDIA FEED SECTION
+═══════════════════════════════════════════════════════════════ -->
+<section class="page-section py-5" id="social-feed"
+    style="background: linear-gradient(135deg, #0f1923 0%, #1a2d45 100%);">
+    <div class="container px-4 px-lg-5">
+
+        <!-- Section Header -->
+        <div class="text-center mb-5">
+            <span class="badge rounded-pill px-3 py-2 mb-3 fw-semibold"
+                style="background: rgba(255,255,255,0.12); color:#fff; letter-spacing:1px; font-size:0.78rem;">FOLLOW
+                OUR JOURNEY</span>
+            <h2 class="fw-bold text-white mb-2">Our Social Feed</h2>
+            <hr class="divider opacity-100 mx-auto mb-3" style="width: 50px; height: 3px; background:#4a9eff;">
+            <p class="text-white-50">Stay updated with our latest rescues, success stories, and events.</p>
+        </div>
+
+        <div class="row gx-4 gy-4">
+
+            <!-- ── Facebook Column ───────────────────────────────── -->
+            <div class="col-lg-6">
+                <div class="d-flex align-items-center mb-3 gap-2">
+                    <span class="rounded-circle d-flex align-items-center justify-content-center"
+                        style="width:36px;height:36px;background:#1877f2;">
+                        <i class="fab fa-facebook-f text-white" style="font-size:1rem;"></i>
+                    </span>
+                    <h5 class="text-white fw-bold mb-0">Facebook</h5>
+                    <a href="{{ facebook_page_url }}" target="_blank" rel="noopener"
+                        class="ms-auto btn btn-sm btn-outline-light rounded-pill px-3" style="font-size:0.8rem;">
+                        <i class="fas fa-external-link-alt me-1"></i>Follow Us
+                    </a>
+                </div>
+
+                <!-- Facebook Page Embed (direct iframe — works everywhere, no App ID needed) -->
+                <div class="fb-page-wrapper rounded-3 overflow-hidden shadow-lg" style="min-height: 500px;">
+                    {% if facebook_page_url and facebook_page_url != '#' %}
+                    {% set fb_encoded = facebook_page_url | urlencode %}
+                    <iframe
+                        src="https://www.facebook.com/plugins/page.php?href={{ fb_encoded }}&tabs=timeline&width=500&height=500&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=true&appId"
+                        width="100%" height="500" style="border:none; overflow:hidden; background:#fff;" scrolling="no"
+                        frameborder="0" allowfullscreen="true"
+                        allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share">
+                    </iframe>
+                    {% else %}
+                    <div class="d-flex flex-column align-items-center justify-content-center h-100 py-5 text-muted"
+                        style="min-height:500px; background:rgba(255,255,255,0.04);">
+                        <i class="fab fa-facebook fa-4x mb-3" style="color:#1877f2; opacity:0.4;"></i>
+                        <p class="mb-0 small">Set <code>FACEBOOK_PAGE_URL</code> in .env</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+            </div>
+
+            <!-- ── Instagram Column ─────────────────────────────── -->
+            <div class="col-lg-6">
+                <div class="d-flex align-items-center mb-3 gap-2">
+                    <span class="rounded-circle d-flex align-items-center justify-content-center"
+                        style="width:36px;height:36px;background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);">
+                        <i class="fab fa-instagram text-white" style="font-size:1rem;"></i>
+                    </span>
+                    <h5 class="text-white fw-bold mb-0">Instagram</h5>
+                    <a href="{{ instagram_url }}" target="_blank" rel="noopener"
+                        class="ms-auto btn btn-sm btn-outline-light rounded-pill px-3" style="font-size:0.8rem;">
+                        <i class="fas fa-external-link-alt me-1"></i>Follow Us
+                    </a>
+                </div>
+
+                <!-- Instagram Feed (Scraped Daily into DB) -->
+                <div class="instagram-grid">
+
+                    {% if ig_posts %}
+                    <!-- Real scraped posts from DB -->
+                    {% for post in ig_posts %}
+                    <div class="ig-card mb-3 rounded-3 overflow-hidden shadow-sm"
+                        style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+                        <div class="d-flex align-items-start p-3 gap-3">
+                            <!-- Thumbnail or icon -->
+                            {% if post.image_url %}
+                            <img src="{{ post.image_url }}" alt="IG post" class="rounded-2 flex-shrink-0"
+                                style="width:72px;height:72px;object-fit:cover;">
+                            {% else %}
+                            <div class="ig-thumb rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
+                                style="width:72px;height:72px;background:linear-gradient(135deg,#f09433,#833ab4);">
+                                <i class="fab fa-instagram text-white fs-4"></i>
+                            </div>
+                            {% endif %}
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <span class="badge rounded-pill text-white fw-semibold"
+                                        style="background: rgba(255,255,255,0.15); font-size:0.7rem;">
+                                        <i class="fab fa-instagram me-1"></i>@savespeechlessorg
+                                    </span>
+                                    {% if post.post_date %}
+                                    <span class="text-white-50 ms-auto" style="font-size:0.68rem;">
+                                        {{ post.post_date.strftime('%d %b %Y') }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                                {% if post.caption %}
+                                <p class="text-white-75 small mb-2 lh-sm ig-caption">{{ post.caption }}</p>
+                                {% endif %}
+                                <div class="d-flex align-items-center gap-3 mt-1">
+                                    {% if post.likes %}
+                                    <span class="text-white-50 small">
+                                        <i class="fas fa-heart me-1" style="color:#e1306c;"></i>{{ post.likes }}
+                                    </span>
+                                    {% endif %}
+                                    {% if post.comments %}
+                                    <span class="text-white-50 small">
+                                        <i class="fas fa-comment me-1" style="color:#4a9eff;"></i>{{ post.comments }}
+                                    </span>
+                                    {% endif %}
+                                    <a href="{{ post.post_url }}" target="_blank" rel="noopener"
+                                        class="ms-auto btn btn-sm rounded-pill px-3 fw-semibold"
+                                        style="background:linear-gradient(45deg,#f09433,#dc2743,#bc1888); color:#fff; font-size:0.72rem; border:none;">
+                                        View Post <i class="fas fa-arrow-right ms-1" style="font-size:0.65rem;"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    {% endif %}
+
+                    <div class="text-center mt-3">
+                        <a href="{{ instagram_url }}" target="_blank" rel="noopener"
+                            class="btn btn-outline-light rounded-pill px-4 btn-sm">
+                            <i class="fab fa-instagram me-2"></i>See All Posts on Instagram
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Bottom CTA -->
+        <div class="text-center mt-5 pt-2">
+            <p class="text-white-50 small mb-3">Follow SSO on social media to stay updated with real-time rescue
+                stories.</p>
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                <a href="{{ facebook_page_url }}" target="_blank" rel="noopener"
+                    class="btn btn-primary rounded-pill px-4 shadow">
+                    <i class="fab fa-facebook-f me-2"></i>Facebook
+                </a>
+                <a href="{{ instagram_url }}" target="_blank" rel="noopener"
+                    class="btn rounded-pill px-4 shadow text-white"
+                    style="background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); border:none;">
+                    <i class="fab fa-instagram me-2"></i>Instagram
+                </a>
+                {% if contact_email and contact_email != '#' %}
+                <a href="mailto:{{ contact_email }}" class="btn btn-outline-light rounded-pill px-4">
+                    <i class="fas fa-envelope me-2"></i>Email Us
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<style>
+    /* Social Feed Section Styles */
+    #social-feed .ig-caption {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        color: rgba(255, 255, 255, 0.75);
+    }
+
+    #social-feed .ig-card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #social-feed .ig-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3) !important;
+        border-color: rgba(255, 255, 255, 0.25) !important;
+    }
+
+    #social-feed .fb-page-wrapper {
+        transition: box-shadow 0.3s ease;
+    }
+
+    #social-feed .fb-page-wrapper:hover {
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4) !important;
+    }
+
+    /* Make FB plugin fill the wrapper */
+    #social-feed .fb-page>span,
+    #social-feed .fb-page>span>iframe {
+        width: 100% !important;
+    }
+</style>
 {% endblock %}

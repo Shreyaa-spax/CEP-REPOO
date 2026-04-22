@@ -1,0 +1,149 @@
+{% extends "admin_layout.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0 text-dark"><i class="fas fa-home me-2 text-primary"></i>Physical Adoption Requests</h2>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-borderless align-middle mb-0">
+                <thead class="bg-light text-muted small text-uppercase">
+                    <tr>
+                        <th class="ps-4 py-3 rounded-top-start">ID / Date</th>
+                        <th class="py-3">Applicant</th>
+                        <th class="py-3">Home Setup</th>
+                        <th class="py-3">Preferences</th>
+                        <th class="py-3">Status</th>
+                        <th class="pe-4 py-3 rounded-top-end text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in requests %}
+                    <tr class="border-bottom">
+                        <td class="ps-4 py-3">
+                            <span class="fw-bold fs-6">#{{ req.id }}</span>
+                            <br>
+                            <span class="text-muted small">{{ req.timestamp.strftime('%Y-%m-%d %H:%M') }}</span>
+                        </td>
+                        <td class="py-3">
+                            <div class="fw-bold text-dark">{{ req.full_name }}</div>
+                            <div class="text-muted small"><i class="fas fa-envelope me-1"></i>{{ req.email }}</div>
+                            <div class="text-muted small"><i class="fas fa-phone me-1"></i>{{ req.phone }}</div>
+                        </td>
+                        <td class="py-3">
+                            <span class="badge bg-secondary mb-1">{{ req.housing_type }}</span>
+                            {% if req.has_yard %}<span class="badge bg-success mb-1">Yard</span>{% endif %}
+                            {% if req.has_children %}<span class="badge bg-info mb-1">Kids</span>{% endif %}
+                            {% if req.has_other_pets %}
+                            <span class="badge bg-warning text-dark mb-1" title="{{ req.other_pets_details }}">Other
+                                Pets</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 small">
+                            <strong>Size:</strong> {{ req.preferred_size }}<br>
+                            <strong>Age:</strong> {{ req.preferred_age }}<br>
+                            <strong>Energy:</strong> {{ req.preferred_energy }}<br>
+                            <strong>Exp:</strong> <span
+                                class="badge {% if req.experience_level == 'Experienced' %}bg-primary{% else %}bg-secondary{% endif %}">{{
+                                req.experience_level }}</span>
+                        </td>
+                        <td class="py-3">
+                            {% if req.status == 'Pending' %}
+                            <span class="badge bg-warning text-dark fs-6"><i
+                                    class="fas fa-clock me-1"></i>Pending</span>
+                            {% elif req.status == 'Reviewed' %}
+                            <span class="badge bg-info text-dark fs-6"><i class="fas fa-eye me-1"></i>Reviewed</span>
+                            {% elif req.status == 'Matched' %}
+                            <span class="badge bg-success fs-6"><i class="fas fa-check-circle me-1"></i>Matched</span>
+                            {% elif req.status == 'Rejected' %}
+                            <span class="badge bg-danger fs-6"><i class="fas fa-times-circle me-1"></i>Rejected</span>
+                            {% else %}
+                            <span class="badge bg-secondary fs-6">{{ req.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="pe-4 py-3 text-end">
+                            <button type="button" class="btn btn-sm btn-outline-primary shadow-sm"
+                                data-bs-toggle="modal" data-bs-target="#viewModal{{ req.id }}">
+                                <i class="fas fa-search me-1"></i>View
+                            </button>
+                        </td>
+                    </tr>
+
+                    <!-- View/Edit Modal -->
+                    <div class="modal fade" id="viewModal{{ req.id }}" tabindex="-1"
+                        aria-labelledby="viewModalLabel{{ req.id }}" aria-hidden="true">
+                        <div class="modal-dialog modal-lg modal-dialog-centered">
+                            <div class="modal-content rounded-4 border-0 shadow">
+                                <div class="modal-header bg-light border-bottom-0 rounded-top-4 p-4">
+                                    <h5 class="modal-title fw-bold" id="viewModalLabel{{ req.id }}">Request #{{ req.id
+                                        }} - {{ req.full_name }}</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                        aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body p-4">
+                                    <div class="row g-4">
+                                        <div class="col-md-6 border-end">
+                                            <h6 class="text-uppercase text-muted fw-bold small mb-3">Applicant Details
+                                            </h6>
+                                            <p class="mb-1"><i
+                                                    class="fas fa-user text-primary me-2 w-15px"></i><strong>{{
+                                                    req.full_name }}</strong></p>
+                                            <p class="mb-1"><a href="mailto:{{ req.email }}"
+                                                    class="text-decoration-none text-dark"><i
+                                                        class="fas fa-envelope text-primary me-2 w-15px"></i>{{
+                                                    req.email }}</a></p>
+                                            <p class="mb-1"><a href="tel:{{ req.phone }}"
+                                                    class="text-decoration-none text-dark"><i
+                                                        class="fas fa-phone text-primary me-2 w-15px"></i>{{ req.phone
+                                                    }}</a></p>
+                                            <p class="mb-0 mt-3 small text-muted"><strong>Address:</strong><br>{{
+                                                req.address }}</p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6 class="text-uppercase text-muted fw-bold small mb-3">Why they want to
+                                                adopt</h6>
+                                            <div class="p-3 bg-light rounded-3 text-muted fst-italic small">
+                                                "{{ req.reason }}"
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <hr class="my-4 text-muted opacity-25">
+
+                                    <h6 class="text-uppercase text-muted fw-bold small mb-3">Update Status</h6>
+                                    <form method="POST"
+                                        action="{{ url_for('main.update_physical_adoption_status', request_id=req.id) }}"
+                                        class="d-flex gap-2">
+                                        <select name="status" class="form-select form-select-sm w-auto rounded-3">
+                                            <option value="Pending" {% if req.status=='Pending' %}selected{% endif %}>
+                                                Pending</option>
+                                            <option value="Reviewed" {% if req.status=='Reviewed' %}selected{% endif %}>
+                                                Reviewed</option>
+                                            <option value="Matched" {% if req.status=='Matched' %}selected{% endif %}>
+                                                Matched</option>
+                                            <option value="Rejected" {% if req.status=='Rejected' %}selected{% endif %}>
+                                                Rejected</option>
+                                        </select>
+                                        <button type="submit"
+                                            class="btn btn-sm btn-primary rounded-3 px-3 shadow-sm">Save Status</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="fas fa-inbox fa-3x mb-3 opacity-25"></i>
+                            <p class="mb-0">No adoption requests found.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

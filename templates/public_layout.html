@@ -22,6 +22,11 @@
 </head>
 
 <body class="public-body">
+    <!-- Facebook SDK (must be at top of body for Page Plugin) -->
+    <div id="fb-root"></div>
+    <script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js#xfbml=1&version=v19.0">
+    </script>
+
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg fixed-top navbar-public transition-all" id="mainNav">
         <div class="container-fluid px-4 px-lg-5">
@@ -51,6 +56,8 @@
                                     Campaigns</a></li>
                             <li><a class="dropdown-item" href="{{ url_for('main.public_adoption') }}">Virtual
                                     Adoption</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('main.public_physical_adoption') }}">Physical
+                                    Adoption</a></li>
                             <li><a class="dropdown-item" href="{{ url_for('main.public_animals') }}">Animal Catalog</a>
                             </li>
                             <li>
@@ -63,8 +70,34 @@
                         </ul>
                     </li>
 
-                    <li class="nav-item"><a class="nav-link px-lg-3 py-3 py-lg-4"
-                            href="{{ url_for('main.public_how_we_work') }}">How We Work</a></li>
+                    <li class="nav-item">
+                        <a class="nav-link px-lg-3 py-3 py-lg-4" href="{{ url_for('main.public_how_we_work') }}">How We
+                            Work</a>
+                    </li>
+
+                    <!-- Events Dropdown -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle px-lg-3 py-3 py-lg-4" href="#" id="eventsDropdown"
+                            role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-calendar-alt me-1"></i>Events
+                        </a>
+                        <ul class="dropdown-menu shadow border-0" aria-labelledby="eventsDropdown">
+                            <li><a class="dropdown-item" href="{{ url_for('main.public_events') }}">SSO Events</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('main.public_events_social') }}">#SSO Social
+                                    Feed</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link fw-bold px-3 {% if request.endpoint == 'main.public_stories' %}active{% endif %}"
+                            href="{{ url_for('main.public_stories') }}"><i
+                                class="fas fa-play-circle text-danger me-1"></i>Stories</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link px-lg-3 py-3 py-lg-4" href="{{ url_for('main.public_contact') }}">
+                            <i class="fas fa-envelope me-1"></i>Contact
+                        </a>
+                    </li>
+
                     <li class="nav-item"><a class="nav-link px-lg-3 py-3 py-lg-4"
                             href="{{ url_for('main.top_donors') }}"><i class="fas fa-crown text-warning me-1"></i> Top
                             Donors</a></li>
@@ -80,51 +113,60 @@
 
     {% block content %}{% endblock %}
 
+
     <!-- Footer -->
     <footer class="footer bg-dark text-white pt-5 pb-4 mt-auto">
         <div class="container px-4 px-lg-5">
             <div class="row gx-4 gx-lg-5 align-items-center">
                 <div class="col-lg-4 mb-4 mb-lg-0 text-center text-lg-start">
                     <h5 class="text-uppercase fw-bold mb-3"><i class="fas fa-paw me-2 text-primary"></i> SSO NGO</h5>
-                    <p class="text-muted small mb-0">Dedicated to the rescue, rehabilitation, and long-term care of
+                    <p class="text-light opacity-75 small mb-0">Dedicated to the rescue, rehabilitation, and long-term
+                        care of
                         animals in need. Making a footprint on their hearts, one paw at a time.</p>
                 </div>
                 <div class="col-lg-4 mb-4 mb-lg-0 text-center">
                     <h5 class="text-uppercase fw-bold mb-3 text-white">Quick Links</h5>
                     <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
                         <li><a href="{{ url_for('main.index') }}"
-                                class="text-muted text-decoration-none footer-link">Home</a></li>
+                                class="text-light text-decoration-none footer-link">Home</a></li>
                         <li><a href="{{ url_for('main.public_how_we_work') }}"
-                                class="text-muted text-decoration-none footer-link">Our Process</a></li>
+                                class="text-light text-decoration-none footer-link">Our Process</a></li>
                         <li><a href="{{ url_for('main.public_animals') }}"
-                                class="text-muted text-decoration-none footer-link">Animal Catalog</a></li>
+                                class="text-light text-decoration-none footer-link">Animal Catalog</a></li>
                         <li><a href="{{ url_for('main.public_campaigns') }}"
-                                class="text-muted text-decoration-none footer-link">Active Campaigns</a></li>
+                                class="text-light text-decoration-none footer-link">Active Campaigns</a></li>
                         <li><a href="{{ url_for('main.public_adoption') }}"
-                                class="text-muted text-decoration-none footer-link">Virtual Adoption</a></li>
+                                class="text-light text-decoration-none footer-link">Virtual Adoption</a></li>
+                        <li><a href="{{ url_for('main.public_contact') }}"
+                                class="text-light text-decoration-none footer-link">Contact Us</a></li>
                         <li><a href="{{ url_for('main.top_donors') }}"
-                                class="text-muted text-decoration-none footer-link text-warning"><i
-                                    class="fas fa-crown me-1"></i> Leaderboard</a></li>
+                                class="text-warning text-decoration-none footer-link"><i class="fas fa-crown me-1"></i>
+                                Leaderboard</a></li>
                         <li><a href="{{ url_for('auth.login') }}"
-                                class="text-muted text-decoration-none footer-link">Admin Portal</a></li>
+                                class="text-light text-decoration-none footer-link">Admin Portal</a></li>
                     </ul>
                 </div>
                 <div class="col-lg-4 text-center text-lg-end">
                     <a class="btn btn-outline-light btn-social mx-1 rounded-circle p-3 d-inline-flex align-items-center justify-content-center"
-                        href="#!"><i class="fab fa-fw fa-facebook-f mt-1"></i></a>
+                        href="{% if facebook_page_url is defined %}{{ facebook_page_url }}{% else %}#{% endif %}"
+                        target="_blank" rel="noopener"><i class="fab fa-fw fa-facebook-f mt-1"></i></a>
                     <a class="btn btn-outline-light btn-social mx-1 rounded-circle p-3 d-inline-flex align-items-center justify-content-center"
-                        href="#!"><i class="fab fa-fw fa-twitter mt-1"></i></a>
+                        href="{% if instagram_url is defined %}{{ instagram_url }}{% else %}#{% endif %}"
+                        target="_blank" rel="noopener"><i class="fab fa-fw fa-instagram mt-1"></i></a>
                     <a class="btn btn-outline-light btn-social mx-1 rounded-circle p-3 d-inline-flex align-items-center justify-content-center"
-                        href="#!"><i class="fab fa-fw fa-instagram mt-1"></i></a>
+                        href="{% if admin_email is defined and admin_email != '#' %}mailto:{{ admin_email }}{% else %}#{% endif %}"><i
+                            class="fas fa-fw fa-envelope mt-1"></i></a>
                 </div>
             </div>
             <hr class="my-4 border-secondary pb-0">
             <div class="row align-items-center">
-                <div class="col-md-6 small text-center text-md-start text-muted">Copyright &copy; SSO NGO 2026</div>
-                <div class="col-md-6 small text-center text-md-end text-muted">
-                    <a href="#!" class="text-muted text-decoration-none">Privacy Policy</a>
+                <div class="col-md-6 small text-center text-md-start text-light opacity-75">Copyright &copy; SSO NGO
+                    2026</div>
+                <div class="col-md-6 small text-center text-md-end text-light opacity-75">
+                    <a href="#!" class="text-light opacity-75 text-decoration-none footer-link">Privacy Policy</a>
                     &middot;
-                    <a href="#!" class="text-muted text-decoration-none">Terms &amp; Conditions</a>
+                    <a href="#!" class="text-light opacity-75 text-decoration-none footer-link">Terms &amp;
+                        Conditions</a>
                 </div>
             </div>
         </div>

@@ -51,4 +51,47 @@
         </div>
     </div>
 </div>
+
+<!-- Instagram Feed Status -->
+<div class="row mt-2">
+    <div class="col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header d-flex align-items-center justify-content-between py-3">
+                <h6 class="m-0 fw-bold text-primary">
+                    <i class="fab fa-instagram me-2" style="color:#e1306c;"></i>Instagram Feed Scraper
+                </h6>
+                <form method="POST" action="{{ url_for('main.admin_scrape_instagram') }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">
+                        <i class="fab fa-instagram me-1"></i>Scrape Now
+                    </button>
+                </form>
+            </div>
+            <div class="card-body">
+                {% if scrape_log %}
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="small text-muted">Last Scraped</div>
+                        <div class="fw-bold small">{{ scrape_log.last_scraped_at.strftime('%d %b, %H:%M') }}</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="small text-muted">Status</div>
+                        <span
+                            class="badge {% if scrape_log.status == 'success' %}bg-success{% else %}bg-danger{% endif %}">
+                            {{ scrape_log.status }}
+                        </span>
+                    </div>
+                    <div class="col-4">
+                        <div class="small text-muted">Posts in DB</div>
+                        <div class="fw-bold small">{{ ig_post_count }} / 6</div>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-muted small mb-2">No scrape has run yet. Click <strong>Scrape Now</strong> to fetch the
+                    latest 6 posts from Instagram.</p>
+                <p class="text-muted small mb-0">The scraper also runs automatically every 24 hours.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}

@@ -1,0 +1,24 @@
+# Flask / Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv
+venv/
+env/
+instance/
+
+# Environment variables
+.env
+
+# Databases
+*.db
+
+# Media / Large Files
+uploads/
+*.mp4
+*.pdf
+
+# IDEs
+.vscode/
+.idea/
