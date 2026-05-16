@@ -16,3 +16,11 @@ SQLAlchemy==2.0.45
 reportlab==4.4.7
 Werkzeug==3.0.1
 xhtml2pdf==0.2.17
+gunicorn==21.2.0
+
+# Production dependencies
+psycopg2-binary==2.9.9
+Flask-Talisman==1.1.0
+Flask-Limiter==3.5.0
+cloudinary==1.40.0
+pyotp==2.9.0

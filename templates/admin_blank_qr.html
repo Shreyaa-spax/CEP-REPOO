@@ -1,0 +1,246 @@
+{% extends "admin_layout.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="fas fa-tags text-success me-2"></i>Blank QR Code Drives</h2>
+        <p class="text-muted mb-0">Create named drives of blank QR tags to hand out or sell. Each drive gets its own downloadable batch. When a QR is scanned for the first time, the finder registers the animal — permanently linking it to that QR.</p>
+    </div>
+</div>
+
+<!-- Stats Row -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-4">
+        <div class="card border-0 shadow-sm rounded-3 text-center p-3" style="border-top: 3px solid #6366f1 !important;">
+            <div class="fs-1 fw-bold text-primary">{{ total_batches }}</div>
+            <div class="text-muted small">Total Drives</div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card border-0 shadow-sm rounded-3 text-center p-3" style="border-top: 3px solid #f59e0b !important;">
+            <div class="fs-1 fw-bold text-warning">{{ total_qrs - total_claimed }}</div>
+            <div class="text-muted small">Unclaimed QRs</div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card border-0 shadow-sm rounded-3 text-center p-3" style="border-top: 3px solid #10b981 !important;">
+            <div class="fs-1 fw-bold text-success">{{ total_claimed }}</div>
+            <div class="text-muted small">Animals Registered</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left: Create Drive Panel -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 rounded-3 sticky-top" style="top: 80px;">
+            <div class="card-header rounded-top-3 py-3" style="background: linear-gradient(135deg, #10b981, #059669);">
+                <h5 class="mb-0 fw-semibold text-white"><i class="fas fa-plus-circle me-2"></i>Create New Drive</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('main.admin_blank_qr') }}" id="createDriveForm">
+
+                    <div class="mb-3">
+                        <label for="batchLabel" class="form-label fw-semibold">Drive Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="batchLabel" name="batch_label"
+                               placeholder="e.g. Pune Drive — May 2026" maxlength="150" required>
+                        <div class="form-text">Unique name to identify this batch.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="soldTo" class="form-label fw-semibold">Distributed / Sold To <span class="text-muted fw-normal">(optional)</span></label>
+                        <input type="text" class="form-control" id="soldTo" name="sold_to"
+                               placeholder="e.g. Ravi Sharma, PAWS Society" maxlength="150">
+                        <div class="form-text">Person or org who received these QR tags.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notesInput" class="form-label fw-semibold">Notes <span class="text-muted fw-normal">(optional)</span></label>
+                        <textarea class="form-control" id="notesInput" name="notes" rows="2"
+                                  placeholder="Any extra context…"></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="countInput" class="form-label fw-semibold">Number of QR Codes <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="number" class="form-control form-control-lg" id="countInput" name="count"
+                                   min="1" max="500" value="25" required>
+                            <span class="input-group-text text-muted">max 500</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success btn-lg w-100 fw-semibold" id="createBtn">
+                        <i class="fas fa-qrcode me-2"></i>Generate Drive
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- How it works -->
+        <div class="card border-0 bg-light mt-4 rounded-3">
+            <div class="card-body p-4">
+                <h6 class="fw-bold mb-3"><i class="fas fa-info-circle text-info me-2"></i>How It Works</h6>
+                <ol class="mb-0 ps-3 text-muted small" style="line-height: 2.2;">
+                    <li>Create a <strong>named drive</strong> with recipient info</li>
+                    <li>Download the full ZIP of QR code images</li>
+                    <li>Print & distribute / sell the QR tags</li>
+                    <li>Recipient spots a stray — scans the QR</li>
+                    <li>First scan shows an <strong>Add Animal</strong> form</li>
+                    <li>They fill name, description, photo &amp; <strong>phone</strong></li>
+                    <li>QR permanently links to that animal's profile</li>
+                    <li>NGO tracks who added via the <em>added_by</em> field</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Drives List -->
+    <div class="col-lg-8">
+
+        {% if batches %}
+        <div class="d-flex flex-column gap-3">
+            {% for batch in batches %}
+            {% set pct = ((batch.claimed / batch.total) * 100) | int if batch.total > 0 else 0 %}
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden batch-card"
+                 style="border-left: 4px solid {% if pct == 100 %}#10b981{% elif pct > 0 %}#f59e0b{% else %}#6366f1{% endif %} !important;">
+                <div class="card-body p-0">
+                    <!-- Header row -->
+                    <div class="d-flex align-items-start justify-content-between p-4 pb-3">
+                        <div class="flex-grow-1 me-3">
+                            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                                <h5 class="fw-bold mb-0" style="color: #1e1b4b;">{{ batch.label }}</h5>
+                                {% if pct == 100 %}
+                                <span class="badge bg-success">All Claimed</span>
+                                {% elif pct > 0 %}
+                                <span class="badge bg-warning text-dark">{{ batch.claimed }} / {{ batch.total }} Claimed</span>
+                                {% else %}
+                                <span class="badge" style="background:#e0e7ff; color:#3730a3;">Unclaimed</span>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex flex-wrap gap-3 small text-muted mt-2">
+                                <span><i class="fas fa-calendar-alt me-1 text-primary"></i>{{ batch.created_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+                                {% if batch.sold_to %}
+                                <span><i class="fas fa-user me-1 text-success"></i>{{ batch.sold_to }}</span>
+                                {% endif %}
+                                <span><i class="fas fa-qrcode me-1 text-secondary"></i>{{ batch.total }} QR codes</span>
+                            </div>
+                            {% if batch.notes %}
+                            <p class="text-muted small mt-2 mb-0 fst-italic">"{{ batch.notes }}"</p>
+                            {% endif %}
+                        </div>
+                        <!-- Download button -->
+                        <a href="{{ url_for('main.bulk_download_blank_qr', batch_id=batch.id) }}"
+                           class="btn btn-sm fw-semibold flex-shrink-0"
+                           style="background: linear-gradient(135deg, #6366f1, #4f46e5); color: white; border-radius: 10px; padding: 8px 16px; box-shadow: 0 4px 12px rgba(99,102,241,0.3);">
+                            <i class="fas fa-file-archive me-1"></i>Download ZIP
+                        </a>
+                    </div>
+
+                    <!-- Progress bar -->
+                    {% if batch.total > 0 %}
+                    <div class="px-4 pb-3">
+                        <div class="d-flex justify-content-between small text-muted mb-1">
+                            <span>{{ batch.claimed }} registered</span>
+                            <span>{{ batch.unclaimed }} available</span>
+                        </div>
+                        <div class="progress rounded-pill" style="height: 8px; background: #e5e7eb;">
+                            <div class="progress-bar rounded-pill"
+                                 style="width: {{ pct }}%; background: {% if pct == 100 %}#10b981{% elif pct > 50 %}#f59e0b{% else %}#6366f1{% endif %};"
+                                 role="progressbar" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100">
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Claimed animals accordion toggle -->
+                    {% set claimed_qrs = batch.qr_codes.filter_by(is_claimed=True).all() %}
+                    {% if claimed_qrs %}
+                    <div class="border-top px-4 py-2 d-flex align-items-center justify-content-between"
+                         style="background: #f9fafb; cursor: pointer;"
+                         data-bs-toggle="collapse"
+                         data-bs-target="#animals_{{ batch.id }}"
+                         aria-expanded="false">
+                        <span class="small fw-semibold text-muted">
+                            <i class="fas fa-paw me-1 text-success"></i>
+                            {{ claimed_qrs | length }} animal{{ 's' if claimed_qrs | length != 1 }} registered via this drive
+                        </span>
+                        <i class="fas fa-chevron-down text-muted small collapse-chevron"></i>
+                    </div>
+                    <div class="collapse" id="animals_{{ batch.id }}">
+                        <div class="px-4 py-3" style="background: #f9fafb;">
+                            <div class="row g-2">
+                                {% for qr in claimed_qrs %}
+                                <div class="col-sm-6">
+                                    <div class="d-flex align-items-center gap-2 p-2 rounded-3 bg-white border small">
+                                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                                             style="width:30px; height:30px; background:#dcfce7;">
+                                            <i class="fas fa-dog text-success" style="font-size:0.7rem;"></i>
+                                        </div>
+                                        <div class="min-width-0">
+                                            <div class="fw-semibold text-truncate">
+                                                <a href="{{ url_for('main.view_animal', animal_id=qr.animal.id) }}"
+                                                   class="text-decoration-none text-dark">{{ qr.animal.name }}</a>
+                                            </div>
+                                            <div class="text-muted" style="font-size:0.72rem;">
+                                                <i class="fas fa-phone me-1"></i>{{ qr.animal.added_by or '—' }}
+                                                {% if qr.claimed_at %}
+                                                · {{ qr.claimed_at.strftime('%d %b') }}
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% else %}
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body text-center py-5">
+                <div class="mb-4" style="font-size: 4rem;">🏷️</div>
+                <h4 class="fw-bold text-muted">No drives yet</h4>
+                <p class="text-muted">Create your first QR code drive using the form on the left. Each drive generates a batch of blank QR tags ready to print and distribute.</p>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    // Chevron rotation on collapse
+    document.querySelectorAll('[data-bs-toggle="collapse"]').forEach(trigger => {
+        const target = document.querySelector(trigger.dataset.bsTarget);
+        if (!target) return;
+        target.addEventListener('show.bs.collapse', () => {
+            trigger.querySelector('.collapse-chevron').style.transform = 'rotate(180deg)';
+        });
+        target.addEventListener('hide.bs.collapse', () => {
+            trigger.querySelector('.collapse-chevron').style.transform = '';
+        });
+    });
+
+    // Disable submit button while submitting
+    document.getElementById('createDriveForm').addEventListener('submit', function () {
+        const btn = document.getElementById('createBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating…';
+    });
+</script>
+
+<style>
+    .batch-card { transition: box-shadow 0.2s; }
+    .batch-card:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.1) !important; }
+    .collapse-chevron { transition: transform 0.2s; }
+    .min-width-0 { min-width: 0; }
+</style>
+{% endblock %}

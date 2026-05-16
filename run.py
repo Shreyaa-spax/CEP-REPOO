@@ -9,6 +9,7 @@ def make_shell_context():
             'Expense': Expense, 'Animal': Animal, 'Sponsor': Sponsor}
 
 import time
+import os
 from sqlalchemy import text
 
 # Auto-create the database and tables if they don't exist yet before starting
@@ -30,7 +31,6 @@ with app.app_context():
         print("✅ Database tables verified/created successfully.")
         
         # Check if an admin exists, if not, create one from .env
-        import os
         from app import bcrypt
         
         if not Admin.query.first():
@@ -57,5 +57,7 @@ with app.app_context():
         print(f"❌ Failed to create database tables: {create_error}")
 
 if __name__ == '__main__':
-    
-    app.run(debug=True)
+    port = int(os.environ.get('PORT', 5000))
+    # Never run debug=True in production; gunicorn is used instead
+    is_dev = os.environ.get('FLASK_ENV', 'production') == 'development'
+    app.run(debug=is_dev, port=port)

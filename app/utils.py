@@ -162,3 +162,87 @@ def generate_certificate_pdf(cert_type, context):
     except Exception as e:
         print("Exception during PDF generation:", str(e))
         return None
+
+
+def generate_receipt_pdf(context):
+    """
+    Generate a standalone payment receipt PDF (no base template needed).
+    context keys: receipt_type, receipt_id, name, email, amount, target, method, reference, date
+    Returns PDF bytes or None on error.
+    """
+    try:
+        from reportlab.lib.units import mm
+        from reportlab.lib.colors import HexColor, black, white
+        
+        packet = io.BytesIO()
+        c = canvas.Canvas(packet, pagesize=A4)
+        w, h = A4
+        cx = w / 2.0
+
+        # ── Background header band ──
+        c.setFillColor(HexColor('#1a1a2e'))
+        c.rect(0, h - 140, w, 140, fill=1, stroke=0)
+
+        # ── Title ──
+        c.setFillColor(white)
+        c.setFont("Helvetica-Bold", 28)
+        c.drawCentredString(cx, h - 55, "PAYMENT RECEIPT")
+        c.setFont("Helvetica", 12)
+        c.drawCentredString(cx, h - 80, "Save Speechless Organisation (SSO NGO)")
+        c.setFont("Helvetica", 9)
+        c.setFillColor(HexColor('#a0a0c0'))
+        c.drawCentredString(cx, h - 100, f"Receipt No: {context.get('receipt_id', 'N/A')}")
+        c.drawCentredString(cx, h - 115, f"Type: {context.get('receipt_type', 'Payment')}")
+
+        # ── Content area ──
+        y = h - 180
+        c.setFillColor(black)
+
+        def draw_row(label, value, y_pos, bold_value=False):
+            c.setFont("Helvetica-Bold", 11)
+            c.setFillColor(HexColor('#555555'))
+            c.drawString(80, y_pos, label)
+            font = "Helvetica-Bold" if bold_value else "Helvetica"
+            c.setFont(font, 11)
+            c.setFillColor(HexColor('#1a1a2e'))
+            c.drawString(260, y_pos, str(value))
+            return y_pos - 32
+
+        # Divider line
+        c.setStrokeColor(HexColor('#e0e0e0'))
+        c.setLineWidth(1)
+        c.line(60, y + 10, w - 60, y + 10)
+        y -= 15
+
+        y = draw_row("Date:", context.get('date', 'N/A'), y)
+        y = draw_row("Name:", context.get('name', 'N/A'), y)
+        y = draw_row("Email:", context.get('email', 'N/A'), y)
+        y = draw_row("Amount (INR):", f"Rs. {context.get('amount', '0.00')}", y, bold_value=True)
+        y = draw_row("Towards:", context.get('target', 'N/A'), y)
+        y = draw_row("Payment Method:", context.get('method', 'N/A'), y)
+        y = draw_row("Reference / Txn ID:", context.get('reference', 'N/A'), y)
+
+        # Divider
+        y -= 10
+        c.setStrokeColor(HexColor('#e0e0e0'))
+        c.line(60, y, w - 60, y)
+        y -= 30
+
+        # Status badge
+        c.setFillColor(HexColor('#28a745'))
+        c.setFont("Helvetica-Bold", 14)
+        c.drawCentredString(cx, y, "STATUS: VERIFIED & APPROVED")
+        y -= 50
+
+        # Footer
+        c.setFillColor(HexColor('#888888'))
+        c.setFont("Helvetica", 8)
+        c.drawCentredString(cx, 60, "This is a computer-generated receipt and does not require a physical signature.")
+        c.drawCentredString(cx, 48, "Save Speechless Organisation | savespeechless.org | Thank you for your generosity!")
+
+        c.save()
+        packet.seek(0)
+        return packet.read()
+    except Exception as e:
+        print("Exception during receipt PDF generation:", str(e))
+        return None

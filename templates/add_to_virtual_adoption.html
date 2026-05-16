@@ -18,6 +18,7 @@
                         <th>ID</th>
                         <th>Name</th>
                         <th>Location Found</th>
+                        <th>Added By (QR)</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
@@ -27,6 +28,15 @@
                         <td>{{ animal.id }}</td>
                         <td class="fw-bold">{{ animal.name }}</td>
                         <td>{{ animal.location_found or 'Not Specified' }}</td>
+                        <td>
+                            {% if animal.added_by %}
+                            <span class="badge rounded-pill text-bg-info" style="font-size:0.75rem;">
+                                <i class="fas fa-phone me-1"></i>{{ animal.added_by }}
+                            </span>
+                            {% else %}
+                            <span class="text-muted small">—</span>
+                            {% endif %}
+                        </td>
                         <td>
                             <form method="POST" action="{{ url_for('main.add_to_virtual_adoption') }}"
                                 class="d-flex align-items-center">
@@ -47,7 +57,7 @@
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="4" class="text-center py-5 text-muted">
+                        <td colspan="5" class="text-center py-5 text-muted">
                             <i class="fas fa-check-circle fa-2x mb-3 d-block text-success"></i>
                             All animals in the database are already available for virtual adoption!
                             <br><br>

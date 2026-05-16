@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+{% block head %}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta name="robots" content="noindex,nofollow">
+<style>
+body{background:#060912!important;color:#e2e8f0!important;font-family:'Inter',sans-serif!important;margin:0}
+*,*::before,*::after{box-sizing:border-box}
+
+/* Layout */
+.dp-wrap{min-height:100vh;display:flex;flex-direction:column;padding:20px;gap:16px}
+.grid-bg{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(139,92,246,.05)1px,transparent 1px),linear-gradient(90deg,rgba(139,92,246,.05)1px,transparent 1px);background-size:44px 44px}
+.orb{position:fixed;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:0}
+.orb1{width:500px;height:500px;top:-200px;left:-100px;background:radial-gradient(circle,rgba(109,40,217,.5),transparent 70%)}
+.orb2{width:400px;height:400px;bottom:-150px;right:-100px;background:radial-gradient(circle,rgba(30,64,175,.45),transparent 70%)}
+.dp-inner{position:relative;z-index:1;display:flex;flex-direction:column;gap:16px;max-width:1700px;width:100%;margin:0 auto}
+
+/* Header */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;background:rgba(255,255,255,.04);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.1);border-radius:18px;box-shadow:0 4px 30px rgba(0,0,0,.3),0 0 0 1px rgba(139,92,246,.1)}
+.hdr-l{display:flex;align-items:center;gap:14px}
+.hdr-ico{width:48px;height:48px;background:linear-gradient(135deg,#7c3aed,#4f46e5);border-radius:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 24px rgba(124,58,237,.5);font-size:22px;flex-shrink:0}
+.hdr-title{font-size:1.25rem;font-weight:800;letter-spacing:-.02em;background:linear-gradient(135deg,#fff 30%,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:0}
+.hdr-sub{font-size:.75rem;color:#6b7280;margin:2px 0 0;font-family:'JetBrains Mono',monospace}
+.hdr-r{display:flex;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:10px;font-size:.8rem;font-weight:600;border:none;cursor:pointer;transition:.15s;text-decoration:none;white-space:nowrap}
+.btn-ghost{background:rgba(255,255,255,.06);color:#d1d5db;border:1px solid rgba(255,255,255,.12)}.btn-ghost:hover{background:rgba(255,255,255,.12);color:#fff}
+.btn-red{background:rgba(239,68,68,.12);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}.btn-red:hover{background:rgba(239,68,68,.22)}
+.btn-purple{background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;box-shadow:0 4px 16px rgba(124,58,237,.4)}.btn-purple:hover{opacity:.9;transform:translateY(-1px)}
+.btn-green{background:rgba(16,185,129,.12);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}.btn-green:hover{background:rgba(16,185,129,.22)}
+
+/* Tabs */
+.tab-bar{display:flex;gap:4px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:5px;width:fit-content}
+.tab{padding:9px 22px;border-radius:10px;font-size:.85rem;font-weight:600;cursor:pointer;border:none;background:none;color:#9ca3af;transition:.15s;display:flex;align-items:center;gap:7px}
+.tab.on{background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;box-shadow:0 4px 16px rgba(124,58,237,.4)}
+.tab:not(.on):hover{background:rgba(255,255,255,.07);color:#e2e8f0}
+
+/* Panels */
+.panel{display:none;animation:fadeIn .25s}.panel.on{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* Stat chips */
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.stat{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:12px 18px;display:flex;align-items:center;gap:10px}
+.stat-n{font-size:1.5rem;font-weight:800;color:#a78bfa;line-height:1}
+.stat-l{font-size:.72rem;color:#9ca3af;text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+
+/* ENV */
+.env-bar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.srch{flex:1;min-width:200px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 16px;color:#e2e8f0;font-size:.85rem;outline:none}
+.srch::placeholder{color:#4b5563}
+.srch:focus{border-color:rgba(139,92,246,.6);box-shadow:0 0 0 3px rgba(124,58,237,.15)}
+
+.env-row{display:grid;grid-template-columns:260px 1fr auto;gap:10px;align-items:center;padding:11px 16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;margin-bottom:8px;transition:.15s}
+.env-row:hover{border-color:rgba(139,92,246,.3);background:rgba(139,92,246,.06)}
+.env-key{font-family:'JetBrains Mono',monospace;font-size:.82rem;font-weight:600;color:#c4b5fd;word-break:break-all}
+.env-rt{font-size:.6rem;background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3);border-radius:4px;padding:1px 5px;margin-left:5px;vertical-align:middle}
+.env-val{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:8px 12px;color:#f3f4f6;font-family:'JetBrains Mono',monospace;font-size:.82rem;width:100%;outline:none;transition:.15s}
+.env-val::placeholder{color:#4b5563}
+.env-val:focus{border-color:rgba(139,92,246,.6);box-shadow:0 0 0 2px rgba(124,58,237,.15);background:rgba(0,0,0,.4)}
+.env-val.sensitive{color:#fcd34d}
+.env-val.changed{border-color:rgba(245,158,11,.5);color:#fcd34d}
+.del-btn{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#fca5a5;border-radius:8px;padding:7px 11px;cursor:pointer;font-size:.78rem;font-weight:600;transition:.15s}
+.del-btn:hover{background:rgba(239,68,68,.22)}
+
+/* DB */
+.tbl-list{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
+.tbl-chip{padding:7px 15px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#9ca3af;font-size:.8rem;font-weight:600;cursor:pointer;transition:.15s}
+.tbl-chip.on,.tbl-chip:hover{background:rgba(124,58,237,.18);border-color:rgba(124,58,237,.45);color:#c4b5fd}
+
+.db-bar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.rc{font-size:.78rem;color:#6b7280}
+
+/* TABLE — all text forced visible */
+.tbl-wrap{border-radius:14px;border:1px solid rgba(255,255,255,.1);overflow:auto;max-height:62vh;background:rgba(0,0,0,.35)}
+table{border-collapse:collapse;width:100%;font-size:.82rem}
+thead{position:sticky;top:0;z-index:5}
+th{background:#0f1422;color:#94a3b8;padding:11px 14px;text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid rgba(255,255,255,.09);white-space:nowrap;font-weight:700}
+td{padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:middle;color:#e2e8f0}
+tr:hover td{background:rgba(139,92,246,.05)}
+.cell-in{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.08);border-radius:6px;color:#e2e8f0;font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:4px 8px;min-width:80px;max-width:280px;width:100%;outline:none;transition:.15s}
+.cell-in:focus{border-color:rgba(139,92,246,.6);box-shadow:0 0 0 2px rgba(124,58,237,.15);background:rgba(139,92,246,.1);color:#fff}
+.cell-in.ch{border-color:rgba(245,158,11,.5);color:#fcd34d;background:rgba(245,158,11,.07)}
+.acts{display:flex;gap:5px;white-space:nowrap}
+.sv{background:rgba(16,185,129,.12);color:#6ee7b7;border:1px solid rgba(16,185,129,.3);border-radius:7px;padding:5px 10px;cursor:pointer;font-size:.72rem;font-weight:700;transition:.15s}
+.sv:hover{background:rgba(16,185,129,.25)}.sv:disabled{opacity:.35;cursor:not-allowed}
+.dv{background:rgba(239,68,68,.1);color:#fca5a5;border:1px solid rgba(239,68,68,.25);border-radius:7px;padding:5px 10px;cursor:pointer;font-size:.72rem;font-weight:700;transition:.15s}
+.dv:hover{background:rgba(239,68,68,.22)}
+
+/* Empty state */
+.empty{text-align:center;padding:60px 24px;color:#4b5563}
+.empty-ico{font-size:3rem;margin-bottom:12px;opacity:.5}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;z-index:9999;padding:13px 20px;border-radius:12px;font-size:.85rem;font-weight:600;display:flex;align-items:center;gap:9px;box-shadow:0 8px 32px rgba(0,0,0,.5);animation:toastIn .3s cubic-bezier(.34,1.56,.64,1);max-width:380px}
+.toast-ok{background:rgba(16,185,129,.18);border:1px solid rgba(16,185,129,.4);color:#6ee7b7}
+.toast-err{background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.4);color:#fca5a5}
+@keyframes toastIn{from{opacity:0;transform:translateY(12px) scale(.95)}to{opacity:1;transform:none}}
+
+/* Spinner */
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:sp .6s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="grid-bg"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<div class="dp-wrap">
+<div class="dp-inner">
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-l">
+    <div class="hdr-ico">⚡</div>
+    <div>
+      <div class="hdr-title">Developer Portal</div>
+      <div class="hdr-sub">{{ current_user.username }} · Session started {{ auth_time[:16] if auth_time else 'N/A' }}</div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <span style="font-size:.75rem;color:#4b5563;font-family:'JetBrains Mono',monospace">{{ tables|length }} tables · {{ env_vars|length }} vars</span>
+    <a href="{{ url_for('developer.dev_logout') }}" class="btn btn-red" onclick="return confirm('End developer session?')">🔒 Lock</a>
+    <a href="{{ url_for('main.dashboard') }}" class="btn btn-ghost">← Dashboard</a>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tab-bar">
+  <button class="tab on" id="tab-env" onclick="setTab('env')">🌿 Environment Variables</button>
+  <button class="tab" id="tab-db" onclick="setTab('db')">🗄 Database Editor</button>
+</div>
+
+<!-- ═══ ENV PANEL ═══ -->
+<div class="panel on" id="panel-env">
+  <div class="stats">
+    <div class="stat"><div class="stat-n">{{ env_vars|length }}</div><div class="stat-l">Total Variables</div></div>
+    <div class="stat"><div class="stat-n">{{ env_vars|selectattr('is_sensitive')|list|length }}</div><div class="stat-l">Sensitive Keys</div></div>
+  </div>
+
+  <div class="env-bar">
+    <input class="srch" id="envSrch" type="text" placeholder="🔍  Filter variables…" oninput="filterEnv()">
+    <button class="btn btn-green" onclick="addEnvRow()">＋ New Variable</button>
+    <button class="btn btn-purple" id="saveEnvBtn" onclick="saveEnv()">💾 Save All to .env</button>
+  </div>
+
+  <div id="envGrid">
+    {% for v in env_vars %}
+    <div class="env-row" data-key="{{ v.key }}">
+      <div class="env-key">{{ v.key }}{% if v.get('runtime_only') %}<span class="env-rt">runtime</span>{% endif %}</div>
+      <input class="env-val {% if v.is_sensitive %}sensitive{% endif %}"
+             type="{% if v.is_sensitive %}password{% endif %}"
+             value="{{ v.value }}"
+             data-orig="{{ v.value }}"
+             placeholder="(empty)"
+             oninput="markEV(this)">
+      <button class="del-btn" onclick="rmEnvRow(this)">🗑</button>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- ═══ DB PANEL ═══ -->
+<div class="panel" id="panel-db">
+  <div class="tbl-list" id="tblList">
+    {% for t in tables %}
+    <button class="tbl-chip {% if loop.first %}on{% endif %}" onclick="loadTbl('{{ t }}',this)">{{ t }}</button>
+    {% endfor %}
+  </div>
+  <div class="db-bar">
+    <input class="srch" id="dbSrch" type="text" placeholder="🔍  Filter rows…" oninput="filterRows()" style="max-width:320px">
+    <button class="btn btn-green" id="addRowBtn" onclick="addRow()" style="display:none">＋ Add Row</button>
+    <span class="rc" id="rc"></span>
+  </div>
+  <div class="tbl-wrap" id="tblWrap">
+    <div class="empty"><div class="empty-ico">🗄</div><div>Select a table above to begin editing</div></div>
+  </div>
+</div>
+
+</div><!-- /dp-inner -->
+</div><!-- /dp-wrap -->
+
+<script>
+const CSRF = "{{ csrf_token }}";
+let curTbl=null,curCols=[],curPk=null,allRows=[];
+
+// ── Tabs ──────────────────────────────────────────────────────────
+function setTab(name){
+  ['env','db'].forEach(n=>{
+    document.getElementById('panel-'+n).classList.toggle('on',n===name);
+    document.getElementById('tab-'+n).classList.toggle('on',n===name);
+  });
+  if(name==='db'&&!curTbl){const f=document.querySelector('.tbl-chip');if(f)f.click();}
+}
+
+// ── Toast ─────────────────────────────────────────────────────────
+function toast(msg,type='ok'){
+  const t=document.createElement('div');
+  t.className='toast toast-'+type;
+  t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),3500);
+}
+
+// ── ENV ───────────────────────────────────────────────────────────
+function filterEnv(){
+  const q=document.getElementById('envSrch').value.toLowerCase();
+  document.querySelectorAll('#envGrid .env-row').forEach(r=>{
+    r.style.display=r.dataset.key.toLowerCase().includes(q)?'':'none';
+  });
+}
+function markEV(inp){inp.classList.toggle('changed',inp.value!==inp.dataset.orig);}
+function addEnvRow(){
+  const k=prompt('Variable name:');
+  if(!k||!/^[A-Za-z_]\w*$/.test(k)){if(k)alert('Invalid name.');return;}
+  const r=document.createElement('div');
+  r.className='env-row';r.dataset.key=k;
+  r.innerHTML=`<div class="env-key">${esc(k)}</div><input class="env-val" type="text" value="" data-orig="" placeholder="(empty)" oninput="markEV(this)"><button class="del-btn" onclick="rmEnvRow(this)">🗑</button>`;
+  document.getElementById('envGrid').prepend(r);
+  r.querySelector('input').focus();
+}
+function rmEnvRow(btn){if(confirm('Remove variable?'))btn.closest('.env-row').remove();}
+async function saveEnv(){
+  const vars=[];
+  document.querySelectorAll('#envGrid .env-row').forEach(r=>{
+    const k=r.dataset.key,v=r.querySelector('input').value;
+    if(k)vars.push({key:k,value:v});
+  });
+  const btn=document.getElementById('saveEnvBtn');
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span> Saving…';
+  try{
+    const res=await fetch('/dev/api/env',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},body:JSON.stringify({vars})});
+    const d=await res.json();
+    if(d.ok){toast('✅ '+d.message);document.querySelectorAll('.env-val').forEach(i=>{i.dataset.orig=i.value;i.classList.remove('changed');});}
+    else toast('❌ '+d.error,'err');
+  }catch(e){toast('❌ Network error','err');}
+  btn.disabled=false;btn.innerHTML='💾 Save All to .env';
+}
+
+// ── DB ────────────────────────────────────────────────────────────
+async function loadTbl(name,btn){
+  document.querySelectorAll('.tbl-chip').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');curTbl=name;
+  document.getElementById('tblWrap').innerHTML='<div class="empty"><div class="spin" style="width:32px;height:32px;border-width:3px;margin:60px auto"></div></div>';
+  try{
+    const res=await fetch(`/dev/api/db/table/${encodeURIComponent(name)}`);
+    const d=await res.json();
+    if(!d.ok){document.getElementById('tblWrap').innerHTML=`<div class="empty"><div class="empty-ico">⚠️</div>${esc(d.error)}</div>`;return;}
+    curCols=d.columns;allRows=d.rows;curPk=d.columns[0];
+    document.getElementById('rc').textContent=d.rows.length+' rows';
+    document.getElementById('addRowBtn').style.display='';
+    renderTbl(d.columns,d.rows);
+  }catch(e){document.getElementById('tblWrap').innerHTML='<div class="empty"><div class="empty-ico">🔌</div>Network error</div>';}
+}
+
+function renderTbl(cols,rows){
+  if(!rows.length){
+    document.getElementById('tblWrap').innerHTML='<div class="empty"><div class="empty-ico">📭</div>Table is empty</div>';return;
+  }
+  let h='<table><thead><tr>';
+  cols.forEach(c=>h+=`<th>${esc(c)}</th>`);
+  h+='<th style="min-width:120px">Actions</th></tr></thead><tbody>';
+  rows.forEach((row,ri)=>{
+    h+=`<tr data-ri="${ri}">`;
+    row.forEach((cell,ci)=>{
+      const v=cell===null?'':String(cell);
+      h+=`<td><input class="cell-in" value="${esc(v)}" data-orig="${esc(v)}" data-ci="${ci}" oninput="cellCh(this,${ri})"></td>`;
+    });
+    h+=`<td><div class="acts"><button class="sv" id="sv${ri}" onclick="saveRow(${ri})" disabled>💾 Save</button><button class="dv" onclick="delRow(${ri})">🗑</button></div></td></tr>`;
+  });
+  h+='</tbody></table>';
+  document.getElementById('tblWrap').innerHTML=h;
+}
+
+function cellCh(inp,ri){
+  inp.classList.toggle('ch',inp.value!==inp.dataset.orig);
+  const b=document.getElementById('sv'+ri);
+  if(b)b.disabled=!document.querySelectorAll(`tr[data-ri="${ri}"] .cell-in.ch`).length;
+}
+
+async function saveRow(ri){
+  const tr=document.querySelector(`tr[data-ri="${ri}"]`);
+  const inputs=tr.querySelectorAll('.cell-in');
+  const pkVal=inputs[0].value;
+  const updates={};
+  inputs.forEach((inp,ci)=>{if(inp.classList.contains('ch'))updates[curCols[ci]]=inp.value||null;});
+  const b=document.getElementById('sv'+ri);b.disabled=true;b.innerHTML='<span class="spin"></span>';
+  try{
+    const res=await fetch(`/dev/api/db/table/${encodeURIComponent(curTbl)}/row`,{method:'PUT',headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},body:JSON.stringify({pk_col:curPk,pk_val:pkVal,updates})});
+    const d=await res.json();
+    if(d.ok){toast('✅ Row saved');inputs.forEach(i=>{i.dataset.orig=i.value;i.classList.remove('ch');});b.disabled=true;b.innerHTML='💾 Save';}
+    else{toast('❌ '+d.error,'err');b.disabled=false;b.innerHTML='💾 Save';}
+  }catch(e){toast('❌ Network error','err');b.disabled=false;b.innerHTML='💾 Save';}
+}
+
+async function delRow(ri){
+  const pkVal=document.querySelector(`tr[data-ri="${ri}"]`).querySelectorAll('.cell-in')[0].value;
+  if(!confirm(`Delete row where ${curPk} = ${pkVal}?`))return;
+  try{
+    const res=await fetch(`/dev/api/db/table/${encodeURIComponent(curTbl)}/row`,{method:'DELETE',headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},body:JSON.stringify({pk_col:curPk,pk_val:pkVal})});
+    const d=await res.json();
+    if(d.ok){toast('🗑 Row deleted');loadTbl(curTbl,document.querySelector('.tbl-chip.on'));}
+    else toast('❌ '+d.error,'err');
+  }catch(e){toast('❌ Network error','err');}
+}
+
+async function addRow(){
+  if(!curCols.length)return;
+  const row={};
+  for(const col of curCols){const v=prompt(`Value for "${col}":`);if(v!==null&&v!=='')row[col]=v;}
+  try{
+    const res=await fetch(`/dev/api/db/table/${encodeURIComponent(curTbl)}/row`,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},body:JSON.stringify({row})});
+    const d=await res.json();
+    if(d.ok){toast('✅ Row inserted');loadTbl(curTbl,document.querySelector('.tbl-chip.on'));}
+    else toast('❌ '+d.error,'err');
+  }catch(e){toast('❌ Network error','err');}
+}
+
+function filterRows(){
+  const q=document.getElementById('dbSrch').value.toLowerCase();
+  document.querySelectorAll('#tblWrap tbody tr').forEach(tr=>{
+    const txt=Array.from(tr.querySelectorAll('.cell-in')).map(i=>i.value).join(' ').toLowerCase();
+    tr.style.display=txt.includes(q)?'':'none';
+  });
+}
+
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// Auto-load first table when DB tab selected
+window.addEventListener('DOMContentLoaded',()=>{
+  const f=document.querySelector('.tbl-chip');if(f)loadTbl(f.textContent.trim(),f);
+});
+</script>
+{% endblock %}

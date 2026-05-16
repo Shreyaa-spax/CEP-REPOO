@@ -7,15 +7,46 @@
             class="fas fa-plus fa-sm text-white-50"></i> Add Animal</a>
 </div>
 
+<!-- Search & Filter -->
+<div class="card shadow-sm border-0 mb-4 rounded-4">
+    <div class="card-body p-3 bg-light rounded-4">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <input type="text" id="searchInput" class="form-control shadow-sm border-0" placeholder="Search animals by name, location...">
+            </div>
+            <div class="col-md-3">
+                <select id="statusFilter" class="form-select shadow-sm border-0">
+                    <option value="all">All Statuses</option>
+                    <option value="sponsored">Sponsored</option>
+                    <option value="available">Available</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select id="sortSelect" class="form-select shadow-sm border-0">
+                    <option value="default">Default Order</option>
+                    <option value="name-asc">Name A-Z</option>
+                    <option value="name-desc">Name Z-A</option>
+                    <option value="cost-asc">Cost ↑</option>
+                    <option value="cost-desc">Cost ↓</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-secondary w-100 shadow-sm" onclick="resetFilters()"><i class="fas fa-undo me-1"></i>Reset</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="card shadow mb-4 border-0">
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover table-striped mb-0 align-middle">
+            <table class="table table-hover table-striped mb-0 align-middle" id="dataTable">
                 <thead class="table-light">
                     <tr>
                         <th>ID</th>
                         <th>Name</th>
                         <th>Location Found</th>
+                        <th>Added By (QR)</th>
                         <th>Monthly Cost</th>
                         <th>Status</th>
                         <th>Actions</th>
@@ -23,10 +54,19 @@
                 </thead>
                 <tbody>
                     {% for animal in animals.items %}
-                    <tr>
+                    <tr data-name="{{ animal.name|lower }}" data-cost="{{ animal.monthly_cost }}" data-status="{{ 'sponsored' if animal.is_sponsored else 'available' }}">
                         <td>{{ animal.id }}</td>
                         <td class="fw-bold">{{ animal.name }}</td>
                         <td>{{ animal.location_found or 'Not Specified' }}</td>
+                        <td>
+                            {% if animal.added_by %}
+                            <span class="badge rounded-pill text-bg-info" style="font-size:0.75rem;">
+                                <i class="fas fa-phone me-1"></i>{{ animal.added_by }}
+                            </span>
+                            {% else %}
+                            <span class="text-muted small">—</span>
+                            {% endif %}
+                        </td>
                         <td>₹{{ "%.2f"|format(animal.monthly_cost) }}</td>
                         <td>
                             {% if animal.is_sponsored %}
@@ -44,7 +84,7 @@
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="6" class="text-center py-4 text-muted">No animals found.</td>
+                        <td colspan="7" class="text-center py-4 text-muted">No animals found.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -80,4 +120,46 @@
     </nav>
     {% endif %}
 </div>
+
+<script>
+function applyFilters() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const status = document.getElementById('statusFilter').value.toLowerCase();
+    const sortVal = document.getElementById('sortSelect').value;
+    const tbody = document.querySelector('#dataTable tbody');
+    const rows = Array.from(tbody.querySelectorAll('tr[data-name]'));
+
+    rows.forEach(row => {
+        const text = row.innerText.toLowerCase();
+        const rowStatus = row.getAttribute('data-status');
+        const matchSearch = !search || text.includes(search);
+        const matchStatus = status === 'all' || rowStatus === status;
+        row.style.display = (matchSearch && matchStatus) ? '' : 'none';
+    });
+
+    if (sortVal !== 'default') {
+        const [key, dir] = sortVal.split('-');
+        rows.sort((a, b) => {
+            let va = a.getAttribute('data-' + key) || '';
+            let vb = b.getAttribute('data-' + key) || '';
+            if (key !== 'name') { va = parseFloat(va) || 0; vb = parseFloat(vb) || 0; }
+            if (dir === 'asc') return va > vb ? 1 : -1;
+            return va < vb ? 1 : -1;
+        });
+        rows.forEach(r => tbody.appendChild(r));
+    }
+}
+function resetFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('statusFilter').value = 'all';
+    document.getElementById('sortSelect').value = 'default';
+    applyFilters();
+}
+document.getElementById('searchInput').addEventListener('keyup', applyFilters);
+document.getElementById('statusFilter').addEventListener('change', applyFilters);
+document.getElementById('sortSelect').addEventListener('change', applyFilters);
+
+// Auto-refresh every 60s
+setTimeout(function() { location.reload(); }, 60000);
+</script>
 {% endblock %}

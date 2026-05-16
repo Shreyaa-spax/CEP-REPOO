@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Local Scraper</title>
+    <style>
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; 
+            background: #0f172a; 
+            color: #f8fafc; 
+            padding: 40px; 
+        }
+        .container { 
+            max-width: 800px; 
+            margin: 0 auto; 
+            background: #1e293b; 
+            padding: 40px; 
+            border-radius: 12px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5); 
+        }
+        h1 { margin-top: 0; color: #38bdf8; }
+        p.desc { color: #94a3b8; line-height: 1.6; margin-bottom: 30px; }
+        button { 
+            background: #38bdf8; 
+            color: #0f172a; 
+            border: none; 
+            padding: 14px 28px; 
+            font-size: 16px; 
+            font-weight: bold; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+        }
+        button:hover { background: #0284c7; transform: translateY(-2px); }
+        button:disabled { background: #475569; cursor: not-allowed; transform: none; }
+        pre { 
+            background: #0b1120; 
+            padding: 20px; 
+            border-radius: 8px; 
+            overflow-x: auto; 
+            color: #a5b4fc; 
+            margin-top: 30px; 
+            font-family: 'Courier New', Courier, monospace;
+        }
+        .pulse { animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📸 Local Instagram Scraper</h1>
+        <p class="desc">
+            This page runs completely on your local PC. Browsers cannot connect directly to databases or scrape other websites (due to CORS security), so this page talks to a tiny Python script running on your machine.<br><br>
+            <strong>Why local?</strong> If you run the scraper on a Cloud Server, Instagram will instantly block the IP. Running it locally from your residential IP prevents this.<br><br>
+            <strong>Database Magic:</strong> The backend automatically detects your <code>.env</code> file. If you are using local SQLite, it writes there. If you set a Cloud DB URI, it will push the scraped data directly to your Cloud Database!
+        </p>
+        <button id="scrapeBtn">Start Scrape Process</button>
+        
+        <div id="logContainer" style="display: none;">
+            <pre id="logText">Connecting to local server...</pre>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('scrapeBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('scrapeBtn');
+            const logContainer = document.getElementById('logContainer');
+            const logText = document.getElementById('logText');
+            
+            btn.disabled = true;
+            btn.innerText = "Scraping in progress...";
+            btn.classList.add('pulse');
+            logContainer.style.display = 'block';
+            logText.innerText = "Initiating headless browser locally...\nPlease wait 15-30 seconds (Instagram pages take time to load).\n\n";
+
+            try {
+                // Connects to the local Python server (local_scraper_server.py)
+                const response = await fetch('http://127.0.0.1:5050/api/scrape');
+                
+                if (!response.ok) {
+                    throw new Error(`Server returned ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                
+                if(data.success) {
+                    logText.innerText += `✅ Success! Data successfully written to the database.\n\n`;
+                    logText.innerText += `Status: ${data.status}\nPosts Saved: ${data.posts_found}\n\n`;
+                    logText.innerText += `Latest Posts:\n` + JSON.stringify(data.recent_posts, null, 2);
+                } else {
+                    logText.innerText += `❌ Scrape Failed inside the script:\n${data.error}\n`;
+                }
+            } catch (err) {
+                logText.innerText += `❌ Connection Error!\n\nCould not connect to the local server.\nDid you run 'python local_scraper_server.py' in your terminal?\n\nTechnical details: ${err.message}`;
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Run Scrape Again";
+                btn.classList.remove('pulse');
+            }
+        });
+    </script>
+</body>
+</html>

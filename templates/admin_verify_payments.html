@@ -98,27 +98,27 @@
                         <!-- Virtual Adoptions -->
                         {% for s in sponsorships %}
                         <tr class="transaction-row" data-type="sponsorship"
-                            data-method="{{ s.sponsorship_payment_method }}">
-                            <td class="px-4 text-muted small">{{ s.sponsorship_start_date.strftime('%Y-%m-%d') }}</td>
+                            data-method="{{ s.payment_method }}">
+                            <td class="px-4 text-muted small">{{ s.start_date.strftime('%Y-%m-%d') if s.start_date else 'N/A' }}</td>
                             <td><span class="badge bg-info text-dark rounded-pill px-3 py-2">Adoption</span></td>
                             <td>
-                                <div class="fw-bold">{{ s.sponsor.name }}</div>
-                                <div class="text-muted small">{{ s.sponsor.email }}</div>
+                                <div class="fw-bold">{{ s.sponsor.name if s.sponsor else 'Unknown' }}</div>
+                                <div class="text-muted small">{{ s.sponsor.email if s.sponsor else '' }}</div>
                             </td>
                             <td>
-                                <a href="{{ url_for('main.view_animal', animal_id=s.id) }}"
+                                <a href="{{ url_for('main.view_animal', animal_id=s.animal_id) }}"
                                     class="text-decoration-none fw-bold text-dark"><i
-                                        class="fas fa-paw text-primary me-1"></i>{{ s.name }}</a>
+                                        class="fas fa-paw text-primary me-1"></i>{{ s.animal.name if s.animal else 'Unknown' }}</a>
                             </td>
                             <td>
-                                <div><span class="badge bg-secondary mb-1">{{ s.sponsorship_payment_method }}</span>
+                                <div><span class="badge bg-secondary mb-1">{{ s.payment_method }}</span>
                                 </div>
                                 <code
-                                    class="text-dark bg-light px-2 py-1 rounded border">{{ s.sponsorship_payment_reference }}</code>
+                                    class="text-dark bg-light px-2 py-1 rounded border">{{ s.payment_reference }}</code>
                             </td>
-                            <td class="text-end fw-bold text-success fs-5">₹{{ "%.0f"|format(s.monthly_cost) }}</td>
+                            <td class="text-end fw-bold text-success fs-5">₹{{ "%.0f"|format(s.amount) }}</td>
                             <td class="px-4 text-center">
-                                <form action="{{ url_for('main.verify_sponsorship', animal_id=s.id) }}" method="POST"
+                                <form action="{{ url_for('main.verify_sponsorship', adoption_id=s.id) }}" method="POST"
                                     class="d-inline-flex gap-2">
                                     <button type="submit" name="action" value="approve"
                                         class="btn btn-success btn-sm rounded-pill px-3 shadow-sm hover-lift"><i
@@ -187,6 +187,19 @@
     document.getElementById('searchInput').addEventListener('keyup', applyFilters);
     document.getElementById('typeFilter').addEventListener('change', applyFilters);
     document.getElementById('methodFilter').addEventListener('change', applyFilters);
+
+    // ── Auto-refresh: poll for new pending payments every 30s ──
+    let lastKnownCount = {{ (donations|length) + (sponsorships|length) }};
+    setInterval(function() {
+        fetch("{{ url_for('main.verify_payments_count_api') }}")
+            .then(r => r.json())
+            .then(data => {
+                if (data.total !== lastKnownCount) {
+                    location.reload();
+                }
+            })
+            .catch(() => {});
+    }, 30000);
 
 </script>
 {% endblock %}

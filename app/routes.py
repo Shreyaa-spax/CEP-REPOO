@@ -3,7 +3,7 @@ from flask_login import login_required, current_user
 from app.models import Campaign, Expense, Donation, Animal, Sponsor, UploadedFile, Donor, AnimalExpense, AnimalNote
 from app.forms import CampaignForm, ExpenseForm, AnimalForm, SponsorForm, DonationForm, AnimalExpenseForm, AnimalNoteForm
 from app import db
-import io
+# import io
 from werkzeug.utils import secure_filename
 from datetime import datetime, timedelta, timezone
 from app import db, login_manager
@@ -38,7 +38,8 @@ def index():
                            ig_posts=ig_posts,
                            facebook_page_url=facebook_page_url,
                            instagram_url=instagram_url,
-                           admin_email=admin_email)
+                           admin_email=admin_email,
+                           whatsapp_msg=current_app.config.get('USER_LANDING_WHATSAPP_MSG', ''))
 
 
 
@@ -47,13 +48,18 @@ def index():
 def public_campaigns():
     page = request.args.get('page', 1, type=int)
     campaigns = Campaign.query.filter(Campaign.is_complete == False, Campaign.title != 'General Fund').order_by(Campaign.date_created.desc()).paginate(page=page, per_page=9)
-    return render_template('public_campaigns.html', title='Our Campaigns', campaigns=campaigns)
+    from flask import current_app
+    return render_template('public_campaigns.html', title='Our Campaigns', campaigns=campaigns,
+                           whatsapp_msg=current_app.config.get('USER_CAMPAIGNS_WHATSAPP_MSG', ''))
 
 @main.route("/public_adoption")
 def public_adoption():
     page = request.args.get('page', 1, type=int)
-    animals = Animal.query.filter_by(is_available_for_adoption=True, is_sponsored=False).order_by(Animal.date_added.desc()).paginate(page=page, per_page=12)
-    return render_template('public_adoption.html', title='Virtual Adoption', animals=animals)
+    # Show ALL animals available for adoption — multiple sponsors allowed
+    animals = Animal.query.filter_by(is_available_for_adoption=True).order_by(Animal.date_added.desc()).paginate(page=page, per_page=12)
+    from flask import current_app
+    return render_template('public_adoption.html', title='Virtual Adoption', animals=animals,
+                           whatsapp_msg=current_app.config.get('USER_ADOPTION_WHATSAPP_MSG', ''))
 
 @main.route("/public_sponsor/<int:animal_id>", methods=['GET', 'POST'])
 def public_sponsor_animal(animal_id):
@@ -71,7 +77,9 @@ def public_sponsor_animal(animal_id):
         
         return redirect(url_for('main.public_sponsor_step2', animal_id=animal.id))
         
-    return render_template('public_sponsor_animal.html', title=f'Sponsor {animal.name}', animal=animal, form=form)
+    from flask import current_app
+    return render_template('public_sponsor_animal.html', title=f'Sponsor {animal.name}', animal=animal, form=form,
+                           whatsapp_msg=current_app.config.get('USER_SPONSOR_WHATSAPP_MSG', ''))
 
 @main.route("/public_sponsor_step2/<int:animal_id>", methods=['GET', 'POST'])
 def public_sponsor_step2(animal_id):
@@ -87,39 +95,57 @@ def public_sponsor_step2(animal_id):
     form = SponsorStep2Form()
     
     if form.validate_on_submit():
-        # Check if sponsor exists by email
+        from app.models import VirtualAdoption
+        # Upsert Sponsor
         email = session.get('sponsor_email')
         sponsor = Sponsor.query.filter_by(email=email).first()
         if not sponsor:
             sponsor = Sponsor(
-                name=session.get('sponsor_name'), 
-                email=email, 
+                name=session.get('sponsor_name'),
+                email=email,
                 phone=session.get('sponsor_phone')
             )
             db.session.add(sponsor)
-            db.session.flush() # Get sponsor.id
-            
-        animal.sponsor_id = sponsor.id
-        # Set to False until verified by admin
-        animal.is_sponsored = False 
-        
+            db.session.flush()  # Get sponsor.id
+
         start_date = datetime.strptime(session.get('sponsor_start_date'), '%Y-%m-%d').date()
         days = int(session.get('sponsor_period'))
-        
-        animal.sponsorship_start_date = start_date
-        animal.sponsorship_end_date = start_date + timedelta(days=days)
-        
-        # Save payment details for admin verification
-        animal.sponsorship_payment_status = 'pending'
-        animal.sponsorship_payment_method = form.payment_method.data
-        animal.sponsorship_payment_reference = form.payment_reference.data
-        
+        end_date = start_date + timedelta(days=days)
+
+        # ── Prevent duplicate adoption glitch ──
+        # Check if this sponsor already has a pending or active adoption for the same animal
+        existing = VirtualAdoption.query.filter_by(
+            animal_id=animal.id,
+            sponsor_id=sponsor.id,
+            is_active=True
+        ).filter(VirtualAdoption.payment_status.in_(['pending', 'success'])).first()
+
+        if existing:
+            flash(f'You already have an active or pending sponsorship for {animal.name}. Please wait for it to be processed.', 'warning')
+            # Clear session
+            for key in ['sponsor_name', 'sponsor_email', 'sponsor_phone', 'sponsor_start_date', 'sponsor_period', 'sponsor_animal_id']:
+                session.pop(key, None)
+            return redirect(url_for('main.public_adoption'))
+
+        # Create a new VirtualAdoption record — does NOT block others from adopting
+        adoption = VirtualAdoption(
+            animal_id=animal.id,
+            sponsor_id=sponsor.id,
+            start_date=start_date,
+            end_date=end_date,
+            amount=animal.monthly_cost,
+            payment_status='pending',
+            payment_method=form.payment_method.data,
+            payment_reference=form.payment_reference.data,
+            is_active=True,
+        )
+        db.session.add(adoption)
         db.session.commit()
-        
+
         # Clear session
         for key in ['sponsor_name', 'sponsor_email', 'sponsor_phone', 'sponsor_start_date', 'sponsor_period', 'sponsor_animal_id']:
             session.pop(key, None)
-            
+
         flash(f'Thank you incredibly! Your payment details for sponsoring {animal.name} have been submitted. Your payment will be processed in a few business hours.', 'payment_success')
         return redirect(url_for('main.public_adoption'))
         
@@ -137,7 +163,9 @@ def public_sponsor_step2(animal_id):
 def public_animals():
     page = request.args.get('page', 1, type=int)
     animals = Animal.query.order_by(Animal.date_added.desc()).paginate(page=page, per_page=12)
-    return render_template('public_animals.html', title='Sheltered Animals', animals=animals)
+    from flask import current_app
+    return render_template('public_animals.html', title='Sheltered Animals', animals=animals,
+                           whatsapp_msg=current_app.config.get('USER_ANIMALS_WHATSAPP_MSG', ''))
 
 @main.route("/top_donors")
 def top_donors():
@@ -167,15 +195,21 @@ def top_donors():
                 'total': donor.total
             })
             
-    return render_template('public_top_donors.html', title='Top Donators', top_donors=redacted_donors)
+    from flask import current_app
+    return render_template('public_top_donors.html', title='Top Donators', top_donors=redacted_donors,
+                           whatsapp_msg=current_app.config.get('USER_TOP_DONORS_WHATSAPP_MSG', ''))
 
 @main.route("/how_we_work")
 def public_how_we_work():
-    return render_template('public_how_we_work.html', title='How We Work')
+    from flask import current_app
+    return render_template('public_how_we_work.html', title='How We Work',
+                           whatsapp_msg=current_app.config.get('USER_HOW_WE_WORK_WHATSAPP_MSG', ''))
 
 @main.route("/material_donations")
 def public_material_donations():
-    return render_template('public_material_donations.html', title='Material Donations')
+    from flask import current_app
+    return render_template('public_material_donations.html', title='Material Donations',
+                           whatsapp_msg=current_app.config.get('USER_MATERIAL_DONATIONS_WHATSAPP_MSG', ''))
 
 from app.models import TripBooking
 from app.forms import TripBookingForm
@@ -194,7 +228,9 @@ def public_schedule_trip():
         db.session.commit()
         return redirect(url_for('main.public_trip_success', trip_id=booking.id))
         
-    return render_template('public_schedule_trip.html', title='Schedule a Trip', form=form)
+    from flask import current_app
+    return render_template('public_schedule_trip.html', title='Schedule a Trip', form=form,
+                           whatsapp_msg=current_app.config.get('USER_SCHEDULE_TRIP_WHATSAPP_MSG', ''))
 
 @main.route("/schedule_trip/success/<int:trip_id>")
 def public_trip_success(trip_id):
@@ -310,7 +346,9 @@ def public_record_donation(campaign_id):
         form.payment_status.data = 'pending'
         form.payment_reference.data = 'Public Web Pledge'
         
-    return render_template('public_record_donation.html', title=f'Donate to {campaign.title}', campaign=campaign, form=form)
+    from flask import current_app
+    return render_template('public_record_donation.html', title=f'Donate to {campaign.title}', campaign=campaign, form=form,
+                           whatsapp_msg=current_app.config.get('USER_DONATE_WHATSAPP_MSG', ''))
 
 @main.route("/public_donate_step2/<int:campaign_id>", methods=['GET', 'POST'])
 def public_donate_step2(campaign_id):
@@ -368,15 +406,13 @@ def public_donate_step2(campaign_id):
 @main.route("/admin/scrape-instagram", methods=['POST'])
 @login_required
 def admin_scrape_instagram():
-    """Manually trigger Instagram scraping from the admin panel."""
-    from app.scraper import run_instagram_scrape
-    from flask import current_app
-    import threading
-    # Run in a background thread so the request doesn't time out
-    t = threading.Thread(target=run_instagram_scrape, args=[current_app._get_current_object()])
-    t.daemon = True
-    t.start()
-    flash('Instagram scrape started in the background. Refresh in ~30 seconds to see results.', 'info')
+    """Scraping is no longer run from the web server — redirect with usage instructions."""
+    flash(
+        'Scraping cannot run from the hosted server. '
+        'To update the Instagram feed, run <strong>local_scraper_server.py</strong> on your PC '
+        'and then open <strong>admin_scraper.html</strong> to trigger the scrape.',
+        'warning'
+    )
     return redirect(url_for('main.dashboard'))
 
 
@@ -527,15 +563,20 @@ def new_expense():
 @main.route("/virtual-adoption")
 @login_required
 def virtual_adoption():
-    # Auto-expire sponsorships
-    active_sponsorships = Animal.query.filter_by(is_sponsored=True).all()
+    from app.models import VirtualAdoption
+    # Auto-expire VirtualAdoption records whose end_date has passed
     today = datetime.now(IST).date()
-    for animal in active_sponsorships:
-        if animal.sponsorship_end_date and animal.sponsorship_end_date < today:
-            animal.is_sponsored = False
-            animal.sponsor_id = None
-            animal.sponsorship_start_date = None
-            animal.sponsorship_end_date = None
+    expired = VirtualAdoption.query.filter(
+        VirtualAdoption.is_active == True,
+        VirtualAdoption.payment_status == 'success',
+        VirtualAdoption.end_date < today
+    ).all()
+    for va in expired:
+        va.is_active = False
+    # Also sync animal.is_sponsored flag
+    for va in expired:
+        if va.animal and va.animal.active_adoption_count == 0:
+            va.animal.is_sponsored = False
     db.session.commit()
 
     page = request.args.get('page', 1, type=int)
@@ -670,23 +711,36 @@ def sponsor_animal(animal_id):
     form = SponsorForm()
     
     if form.validate_on_submit():
-        # Check if sponsor exists by email
+        from app.models import VirtualAdoption
+        # Upsert sponsor
         sponsor = Sponsor.query.filter_by(email=form.email.data).first()
         if not sponsor:
             sponsor = Sponsor(name=form.name.data, email=form.email.data, phone=form.phone.data)
             db.session.add(sponsor)
-            db.session.flush() # Get sponsor.id
-            
-        animal.sponsor_id = sponsor.id
-        animal.is_sponsored = True
-        animal.sponsorship_start_date = form.start_date.data
+            db.session.flush()  # Get sponsor.id
+
+        start_date = form.start_date.data
         days = int(form.period.data)
-        animal.sponsorship_end_date = form.start_date.data + timedelta(days=days)
+        end_date = start_date + timedelta(days=days)
+
+        adoption = VirtualAdoption(
+            animal_id=animal.id,
+            sponsor_id=sponsor.id,
+            start_date=start_date,
+            end_date=end_date,
+            amount=animal.monthly_cost,
+            payment_status='success',   # Admin-recorded = already verified
+            payment_method='Admin Entry',
+            payment_reference='Recorded by Admin',
+            is_active=True,
+        )
+        db.session.add(adoption)
+        animal.is_sponsored = True
         db.session.commit()
-        
+
         flash(f'{animal.name} has been successfully sponsored by {sponsor.name}!', 'success')
         return redirect(url_for('main.virtual_adoption'))
-        
+
     return render_template('sponsor_animal.html', title=f'Sponsor {animal.name}', animal=animal, form=form)
 
 @main.route("/donations")
@@ -781,24 +835,33 @@ def record_donation():
 @main.route("/donations/verify_payments")
 @login_required
 def verify_payments():
-    # Fetch all pending donations
+    from app.models import VirtualAdoption
+    # Fetch all pending campaign donations
     pending_donations = Donation.query.filter_by(payment_status='pending').order_by(Donation.timestamp.desc()).all()
-    
-    # Fetch all pending adoptions
-    pending_sponsorships = Animal.query.filter_by(sponsorship_payment_status='pending').order_by(Animal.sponsorship_start_date.desc()).all()
-    
-    return render_template('admin_verify_payments.html', title='Verify Payments', donations=pending_donations, sponsorships=pending_sponsorships)
+    # Fetch all pending virtual adoptions
+    pending_adoptions = VirtualAdoption.query.filter_by(payment_status='pending', is_active=True).order_by(VirtualAdoption.created_at.desc()).all()
+    return render_template('admin_verify_payments.html', title='Verify Payments', donations=pending_donations, sponsorships=pending_adoptions)
+
+@main.route("/donations/verify_payments/api/count")
+@login_required
+def verify_payments_count_api():
+    """AJAX endpoint for auto-polling pending payments count."""
+    from app.models import VirtualAdoption
+    pending_donations_count = Donation.query.filter_by(payment_status='pending').count()
+    pending_adoptions_count = VirtualAdoption.query.filter_by(payment_status='pending', is_active=True).count()
+    return jsonify({
+        'donations': pending_donations_count,
+        'adoptions': pending_adoptions_count,
+        'total': pending_donations_count + pending_adoptions_count
+    })
 
 @main.route("/payments")
 @login_required
 def successful_payments():
-    # Fetch ALL donations regardless of status
+    from app.models import VirtualAdoption
     all_donations = Donation.query.order_by(Donation.timestamp.desc()).all()
-    
-    # Fetch ALL adoptions regardless of status
-    all_sponsorships = Animal.query.filter(Animal.sponsorship_payment_status != None).order_by(Animal.sponsorship_start_date.desc()).all()
-    
-    return render_template('admin_payments.html', title='Payment Ledger', donations=all_donations, sponsorships=all_sponsorships)
+    all_adoptions = VirtualAdoption.query.order_by(VirtualAdoption.created_at.desc()).all()
+    return render_template('admin_payments.html', title='Payment Ledger', donations=all_donations, sponsorships=all_adoptions)
 
 @main.route("/donation/<int:donation_id>/verify", methods=['POST'])
 @login_required
@@ -849,47 +912,123 @@ def verify_donation(donation_id):
     db.session.commit()
     return redirect(url_for('main.verify_payments'))
 
-@main.route("/sponsor/<int:animal_id>/verify", methods=['POST'])
+@main.route("/sponsor/<int:adoption_id>/verify", methods=['POST'])
 @login_required
-def verify_sponsorship(animal_id):
-    """Admin endpoint to verify an adoption payment"""
-    animal = Animal.query.get_or_404(animal_id)
+def verify_sponsorship(adoption_id):
+    """Admin endpoint to verify a VirtualAdoption payment"""
+    from app.models import VirtualAdoption
+    adoption = VirtualAdoption.query.get_or_404(adoption_id)
+    animal = adoption.animal
     action = request.form.get('action')
-    
+
     if action == 'approve':
-        animal.sponsorship_payment_status = 'success'
-        animal.is_sponsored = True
-        flash(f"Sponsorship payment for {animal.name} approved. Adoption activated!", "success")
-        
+        adoption.payment_status = 'success'
+        adoption.is_active = True
+        # Keep animal.is_sponsored True as long as at least one active adoption exists
+        if animal:
+            animal.is_sponsored = True
+        flash(f"Sponsorship payment for {animal.name if animal else 'animal'} approved. Adoption activated!", "success")
+
         from app.email_sender import send_email
         from app.utils import generate_certificate_pdf
-        
-        if animal.sponsor:
+
+        if adoption.sponsor:
             subject = f"Thank You! Your Virtual Sponsorship for {animal.name} is Active"
-            payment_date = animal.sponsorship_start_date.strftime('%B %d, %Y') if animal.sponsorship_start_date else 'recently'
-            text_body = f"Dear {animal.sponsor.name},\n\nWe are thrilled to confirm that your sponsorship payment of ₹{animal.monthly_cost} for {animal.name}, paid on {payment_date}, has been successfully verified! Your virtual adoption is now fully active.\n\nYour ongoing commitment ensures that {animal.name} will receive the best possible medical attention, shelter, and love. Thank you so much for being their guardian angel.\n\nWith boundless gratitude,\nThe SSO NGO Rescue Team"
-            
-            # Generate Virtual Adoption Certificate
+            payment_date = adoption.start_date.strftime('%B %d, %Y') if adoption.start_date else 'recently'
+            text_body = (
+                f"Dear {adoption.sponsor.name},\n\nWe are thrilled to confirm that your sponsorship payment of "
+                f"\u20b9{adoption.amount} for {animal.name}, paid on {payment_date}, has been successfully verified! "
+                f"Your virtual adoption is now fully active.\n\nYour ongoing commitment ensures that {animal.name} "
+                f"will receive the best possible medical attention, shelter, and love. Thank you so much for being "
+                f"their guardian angel.\n\nWith boundless gratitude,\nThe SSO NGO Rescue Team"
+            )
             context = {
-                'sponsor_name': animal.sponsor.name,
+                'sponsor_name': adoption.sponsor.name,
                 'animal_name': f"Guardian of {animal.name}",
                 'start_date': payment_date,
-                'certificate_id': f"VA{animal.id:04d}"
+                'certificate_id': f"VA{adoption.id:04d}"
             }
             pdf_bytes = generate_certificate_pdf('certificate_virtual_adoption', context)
             attachment_name = f"{animal.name}_Adoption_Certificate.pdf"
-            
-            send_email(animal.sponsor.email, subject, text_body, attachment_data=pdf_bytes, attachment_name=attachment_name)
+            send_email(adoption.sponsor.email, subject, text_body, attachment_data=pdf_bytes, attachment_name=attachment_name)
+
     elif action == 'reject':
-        animal.sponsorship_payment_status = 'failed'
-        animal.is_sponsored = False
-        animal.sponsor_id = None
-        animal.sponsorship_start_date = None
-        animal.sponsorship_end_date = None
-        flash(f"Sponsorship payment for {animal.name} was rejected.", "warning")
-        
+        adoption.payment_status = 'failed'
+        adoption.is_active = False
+        flash(f"Sponsorship payment for {animal.name if animal else 'animal'} was rejected.", "warning")
+
     db.session.commit()
     return redirect(url_for('main.verify_payments'))
+
+# ── Payment Receipt Download ────────────────────────────────────────────────
+@main.route("/receipt/donation/<int:donation_id>")
+@login_required
+def download_donation_receipt(donation_id):
+    """Generate and serve a PDF receipt for an approved donation."""
+    donation = Donation.query.get_or_404(donation_id)
+    if donation.payment_status != 'success':
+        flash('Receipt is only available for verified payments.', 'warning')
+        return redirect(url_for('main.successful_payments'))
+
+    from app.utils import generate_receipt_pdf
+    campaign_name = donation.campaign.title if donation.campaign else 'General Fund'
+    payment_date = donation.timestamp.strftime('%B %d, %Y') if donation.timestamp else 'N/A'
+    context = {
+        'receipt_type': 'Donation',
+        'receipt_id': f'DON-{donation.id:06d}',
+        'name': donation.donor_name,
+        'email': donation.donor_email,
+        'amount': f'{donation.amount:,.2f}',
+        'target': campaign_name,
+        'method': donation.payment_method or 'N/A',
+        'reference': donation.payment_reference or 'N/A',
+        'date': payment_date,
+    }
+    pdf_bytes = generate_receipt_pdf(context)
+    if not pdf_bytes:
+        flash('Error generating receipt PDF.', 'danger')
+        return redirect(url_for('main.successful_payments'))
+    return Response(
+        pdf_bytes,
+        mimetype='application/pdf',
+        headers={'Content-Disposition': f'attachment; filename=Receipt_DON_{donation.id}.pdf'}
+    )
+
+@main.route("/receipt/adoption/<int:adoption_id>")
+@login_required
+def download_adoption_receipt(adoption_id):
+    """Generate and serve a PDF receipt for an approved virtual adoption."""
+    from app.models import VirtualAdoption
+    adoption = VirtualAdoption.query.get_or_404(adoption_id)
+    if adoption.payment_status != 'success':
+        flash('Receipt is only available for verified payments.', 'warning')
+        return redirect(url_for('main.successful_payments'))
+
+    from app.utils import generate_receipt_pdf
+    animal_name = adoption.animal.name if adoption.animal else 'Unknown'
+    sponsor_name = adoption.sponsor.name if adoption.sponsor else 'Unknown'
+    sponsor_email = adoption.sponsor.email if adoption.sponsor else 'N/A'
+    payment_date = adoption.start_date.strftime('%B %d, %Y') if adoption.start_date else 'N/A'
+    context = {
+        'receipt_type': 'Virtual Adoption',
+        'receipt_id': f'ADO-{adoption.id:06d}',
+        'name': sponsor_name,
+        'email': sponsor_email,
+        'amount': f'{adoption.amount:,.2f}',
+        'target': f'Sponsoring {animal_name}',
+        'method': adoption.payment_method or 'N/A',
+        'reference': adoption.payment_reference or 'N/A',
+        'date': payment_date,
+    }
+    pdf_bytes = generate_receipt_pdf(context)
+    if not pdf_bytes:
+        flash('Error generating receipt PDF.', 'danger')
+        return redirect(url_for('main.successful_payments'))
+    return Response(
+        pdf_bytes,
+        mimetype='application/pdf',
+        headers={'Content-Disposition': f'attachment; filename=Receipt_ADO_{adoption.id}.pdf'}
+    )
 
 @main.route("/donors")
 @login_required
@@ -994,7 +1133,9 @@ def generate_animal_qr(animal_id):
 def public_animal_profile(animal_id):
     """Public profile page for a specific animal — accessible via QR code scan."""
     animal = Animal.query.get_or_404(animal_id)
-    return render_template('public_animal_profile.html', title=animal.name, animal=animal)
+    from flask import current_app
+    return render_template('public_animal_profile.html', title=animal.name, animal=animal,
+                           whatsapp_msg=current_app.config.get('USER_ANIMAL_PROFILE_WHATSAPP_MSG', ''))
 
 
 @main.route("/scan/<int:animal_id>/update-location", methods=['POST'])
@@ -1054,7 +1195,8 @@ def public_events():
     return render_template('public_events.html', title='SSO Events',
                            upcoming_events=upcoming_events,
                            past_events=past_events,
-                           instagram_url=current_app.config.get('INSTAGRAM_URL', '#'))
+                           instagram_url=current_app.config.get('INSTAGRAM_URL', '#'),
+                           whatsapp_msg=current_app.config.get('USER_EVENTS_WHATSAPP_MSG', ''))
 
 
 @main.route("/events/social")
@@ -1065,7 +1207,8 @@ def public_events_social():
     return render_template('public_events_social.html', title='#SSO Social Feed',
                            ig_posts=ig_posts,
                            facebook_page_url=current_app.config.get('FACEBOOK_PAGE_URL', '#'),
-                           instagram_url=current_app.config.get('INSTAGRAM_URL', '#'))
+                           instagram_url=current_app.config.get('INSTAGRAM_URL', '#'),
+                           whatsapp_msg=current_app.config.get('USER_EVENTS_SOCIAL_WHATSAPP_MSG', ''))
 
 
 @main.route("/admin/events")
@@ -1167,9 +1310,10 @@ def public_contact():
                            google_form_url=current_app.config.get('GOOGLE_FORM_URL'),
                            admin_email=current_app.config.get('ADMIN_EMAIL'),
                            facebook_page_url=current_app.config.get('FACEBOOK_PAGE_URL'),
-                           instagram_url=current_app.config.get('INSTAGRAM_URL'))
+                           instagram_url=current_app.config.get('INSTAGRAM_URL'),
+                           whatsapp_msg=current_app.config.get('USER_CONTACT_WHATSAPP_MSG', ''))
 
-
+# print()
 # ── Physical Adoption ──────────────────────────────────────────────
 
 @main.route("/physical-adoption", methods=['GET', 'POST'])
@@ -1201,7 +1345,9 @@ def public_physical_adoption():
         session['adoption_name'] = form.full_name.data.split()[0]
         return redirect(url_for('main.public_physical_adoption_results'))
         
-    return render_template('public_physical_adoption.html', title='Physical Adoption', form=form)
+    from flask import current_app
+    return render_template('public_physical_adoption.html', title='Physical Adoption', form=form,
+                           whatsapp_msg=current_app.config.get('USER_PHYSICAL_ADOPTION_WHATSAPP_MSG', ''))
 
 @main.route("/physical-adoption/results")
 def public_physical_adoption_results():
@@ -1344,7 +1490,212 @@ def public_stories():
     db.session.commit()
     
     active_stories = Story.query.filter_by(is_active=True).order_by(Story.uploaded_at.desc()).all()
-    return render_template('public_stories.html', title='Live Updates', stories=active_stories, now=now)
+    from flask import current_app
+    return render_template('public_stories.html', title='Live Updates', stories=active_stories, now=now,
+                           whatsapp_msg=current_app.config.get('USER_STORIES_WHATSAPP_MSG', ''))
 
 
 
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+
+# ──────────────────────────────────────────────────────────────────────────────
+# BLANK QR CODES  —  Admin batch management
+# ──────────────────────────────────────────────────────────────────────────────
+
+@main.route("/admin/blank-qr", methods=["GET", "POST"])
+@login_required
+def admin_blank_qr():
+    """Admin page to create named batches of blank QR codes and manage them."""
+    from app.models import BlankQRCode, QRBatch
+    import secrets
+
+    if request.method == "POST":
+        label     = request.form.get("batch_label", "").strip()
+        sold_to   = request.form.get("sold_to", "").strip() or None
+        notes     = request.form.get("notes", "").strip() or None
+        count     = request.form.get("count", type=int, default=10)
+        count     = max(1, min(count, 500))
+
+        if not label:
+            flash("Batch name is required.", "danger")
+            return redirect(url_for("main.admin_blank_qr"))
+
+        batch = QRBatch(label=label, sold_to=sold_to, notes=notes)
+        db.session.add(batch)
+        db.session.flush()          # get batch.id before adding codes
+
+        for _ in range(count):
+            token = secrets.token_urlsafe(32)
+            qr    = BlankQRCode(token=token, batch_id=batch.id)
+            db.session.add(qr)
+
+        db.session.commit()
+        flash(f"Batch \"{label}\" created with {count} QR codes!", "success")
+        return redirect(url_for("main.admin_blank_qr"))
+
+    # ── GET ──────────────────────────────────────────────────────────────────
+    from app.models import QRBatch
+    from flask import current_app
+
+    batches = QRBatch.query.order_by(QRBatch.created_at.desc()).all()
+
+    total_qrs  = sum(b.total   for b in batches)
+    total_clmd = sum(b.claimed for b in batches)
+
+    base_url = current_app.config.get("BASE_URL", request.host_url.rstrip("/"))
+
+    return render_template(
+        "admin_blank_qr.html",
+        title="Blank QR Codes",
+        batches=batches,
+        total_qrs=total_qrs,
+        total_claimed=total_clmd,
+        total_batches=len(batches),
+        base_url=base_url,
+    )
+
+
+@main.route("/admin/blank-qr/<int:qr_id>/image")
+@login_required
+def generate_blank_qr_image(qr_id):
+    """Returns a PNG QR code image for a single blank QR token."""
+    from app.models import BlankQRCode
+    import qrcode
+    import io as _io
+    from flask import current_app
+
+    qr_record = BlankQRCode.query.get_or_404(qr_id)
+    base_url  = current_app.config.get("BASE_URL", request.host_url.rstrip("/"))
+    scan_url  = base_url + url_for("main.public_qr_register", token=qr_record.token)
+
+    qr = qrcode.QRCode(version=1, error_correction=qrcode.constants.ERROR_CORRECT_H,
+                       box_size=10, border=4)
+    qr.add_data(scan_url)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="#1a1a2e", back_color="white")
+
+    buf = _io.BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    return Response(buf.getvalue(), mimetype="image/png",
+                    headers={"Content-Disposition": f"inline; filename=blank_qr_{qr_record.id}.png",
+                             "Cache-Control": "no-cache"})
+
+
+@main.route("/admin/blank-qr/batch/<int:batch_id>/download")
+@login_required
+def bulk_download_blank_qr(batch_id):
+    """Download a ZIP of PNG QR codes for every code in the given batch."""
+    from app.models import BlankQRCode, QRBatch
+    import qrcode
+    import io as _io
+    import zipfile
+    from flask import current_app
+
+    batch    = QRBatch.query.get_or_404(batch_id)
+    base_url = current_app.config.get("BASE_URL", request.host_url.rstrip("/"))
+    codes    = batch.qr_codes.order_by(BlankQRCode.id).all()
+
+    if not codes:
+        flash("This batch has no QR codes.", "warning")
+        return redirect(url_for("main.admin_blank_qr"))
+
+    zip_buf = _io.BytesIO()
+    with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for qr_record in codes:
+            scan_url = base_url + url_for("main.public_qr_register", token=qr_record.token)
+            qr = qrcode.QRCode(version=1, error_correction=qrcode.constants.ERROR_CORRECT_H,
+                               box_size=10, border=4)
+            qr.add_data(scan_url)
+            qr.make(fit=True)
+            img = qr.make_image(fill_color="#1a1a2e", back_color="white")
+            img_buf = _io.BytesIO()
+            img.save(img_buf, format="PNG")
+            fname = f"QR_{qr_record.id}{'_CLAIMED' if qr_record.is_claimed else ''}.png"
+            zf.writestr(fname, img_buf.getvalue())
+
+    zip_buf.seek(0)
+    safe_label = batch.label.replace(" ", "_")[:40]
+    return Response(zip_buf.getvalue(), mimetype="application/zip",
+                    headers={"Content-Disposition": f"attachment; filename=batch_{batch_id}_{safe_label}.zip"})
+
+# PUBLIC QR REGISTRATION (scanned from a blank QR code in the field)
+# ──────────────────────────────────────────────────────────────────────────────
+
+@main.route("/qr/register/<token>", methods=["GET", "POST"])
+def public_qr_register(token):
+    """
+    Public endpoint scanned from a blank QR code.
+    Unclaimed -> show add-animal form.
+    Claimed   -> redirect to animal profile.
+    """
+    from app.models import BlankQRCode
+    qr_record = BlankQRCode.query.filter_by(token=token).first_or_404()
+    if qr_record.is_claimed and qr_record.animal_id:
+        return redirect(url_for("main.public_animal_profile", animal_id=qr_record.animal_id))
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        description = request.form.get("description", "").strip()
+        medical_history = request.form.get("medical_history", "").strip() or None
+        location_found = request.form.get("location_found", "").strip() or None
+        added_by = request.form.get("added_by", "").strip()
+
+        errors = []
+        if not name:
+            errors.append("Animal name is required.")
+        if not description:
+            errors.append("A short description is required.")
+        if not added_by:
+            errors.append("Your phone number is required so the NGO can contact you.")
+
+        if errors:
+            return render_template("public_qr_register.html", title="Register Animal via QR",
+                                   token=token, errors=errors, form_data=request.form)
+
+        image_file_id = None
+        image_file = request.files.get("image")
+        if image_file and image_file.filename:
+            allowed = {"jpg", "jpeg", "png"}
+            ext = image_file.filename.rsplit(".", 1)[-1].lower()
+            if ext in allowed:
+                file_data = image_file.read()
+                if len(file_data) <= 5 * 1024 * 1024:
+                    uf = UploadedFile(filename=secure_filename(image_file.filename),
+                                      data=file_data, mimetype=image_file.mimetype)
+                    db.session.add(uf)
+                    db.session.flush()
+                    image_file_id = uf.id
+
+        animal = Animal(
+            name=name,
+            description=description,
+            medical_history=medical_history,
+            location_found=location_found,
+            monthly_cost=0.0,
+            is_available_for_adoption=False,
+            is_physically_adoptable=False,
+            image_file=image_file_id,
+            added_by=added_by
+        )
+        db.session.add(animal)
+        db.session.flush()
+        qr_record.is_claimed = True
+        qr_record.claimed_at = datetime.now(IST)
+        qr_record.animal_id = animal.id
+        db.session.commit()
+        return redirect(url_for("main.public_qr_success", animal_id=animal.id))
+
+    from flask import current_app
+    return render_template("public_qr_register.html", title="Register Animal via QR",
+                           token=token, errors=[], form_data={},
+                           whatsapp_msg=current_app.config.get('USER_QR_REGISTER_WHATSAPP_MSG', ''))
+
+
+@main.route("/qr/success/<int:animal_id>")
+def public_qr_success(animal_id):
+    """Thank-you page after a user registers an animal via blank QR."""
+    animal = Animal.query.get_or_404(animal_id)
+    return render_template("public_qr_success.html", title="Animal Registered!", animal=animal)

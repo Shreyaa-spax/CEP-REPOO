@@ -31,6 +31,10 @@
                 href="{{ url_for('main.admin_qr_generator') }}">
                 <i class="fas fa-qrcode me-2"></i>QR Generator
             </a>
+            <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.admin_blank_qr', 'main.generate_blank_qr_image', 'main.bulk_download_blank_qr'] %}active{% endif %}"
+                href="{{ url_for('main.admin_blank_qr') }}">
+                <i class="fas fa-tags me-2 text-success"></i>Blank QR Codes
+            </a>
             <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if request.endpoint in ['main.admin_animal_locations'] %}active{% endif %}"
                 href="{{ url_for('main.admin_animal_locations') }}">
                 <i class="fas fa-map-marked-alt me-2"></i>Animal Locations
@@ -74,6 +78,14 @@
             <a class="list-group-item list-group-item-action list-group-item-light p-3 {% if 'event' in request.endpoint %}active{% endif %}"
                 href="{{ url_for('main.admin_events') }}">
                 <i class="fas fa-calendar-alt me-2"></i>Events
+            </a>
+
+            <!-- Developer Portal: hidden from normal view, accessible via direct link -->
+            <a class="list-group-item list-group-item-action p-3 mt-auto {% if 'developer' in request.endpoint %}active{% endif %}"
+               href="{{ url_for('developer.dev_login') }}"
+               title="Developer Portal"
+               style="color:#7c3aed;font-size:.8rem;border-top:1px dashed #dee2e6;margin-top:8px">
+                <i class="fas fa-terminal me-2" style="color:#7c3aed"></i><span style="opacity:.7">Dev Portal</span>
             </a>
 
         </div>

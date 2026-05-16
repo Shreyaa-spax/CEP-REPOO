@@ -142,3 +142,65 @@ footer {
     border-color: var(--primary-color) !important;
     background-color: var(--primary-color) !important;
 }
+
+/* ── Floating WhatsApp Button ─────────────────────────────────────────────── */
+#whatsapp-float-btn {
+    position: fixed;
+    bottom: 1.75rem;
+    right: 1.75rem;
+    z-index: 1050;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: #25D366;
+    color: #fff !important;
+    text-decoration: none !important;
+    border-radius: 50px;
+    padding: 0.75rem 1.25rem 0.75rem 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+    box-shadow: 0 4px 18px rgba(37, 211, 102, 0.55);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, padding 0.25s ease, background-color 0.2s ease;
+    animation: wa-pulse 2.8s ease-in-out infinite;
+}
+
+#whatsapp-float-btn i.fab.fa-whatsapp {
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+#whatsapp-float-btn .wa-label {
+    font-size: 0.875rem;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    overflow: hidden;
+    max-width: 7rem;
+    transition: max-width 0.35s ease, opacity 0.3s ease;
+}
+
+#whatsapp-float-btn:hover {
+    background-color: #1ebe5d;
+    transform: translateY(-4px) scale(1.04);
+    box-shadow: 0 8px 28px rgba(37, 211, 102, 0.65);
+    animation: none;
+}
+
+/* On small screens collapse label; always show icon */
+@media (max-width: 575px) {
+    #whatsapp-float-btn {
+        padding: 0.75rem;
+        border-radius: 50%;
+        bottom: 1.25rem;
+        right: 1.25rem;
+    }
+    #whatsapp-float-btn .wa-label {
+        max-width: 0;
+        opacity: 0;
+        padding: 0;
+    }
+}
+
+@keyframes wa-pulse {
+    0%, 100% { box-shadow: 0 4px 18px rgba(37, 211, 102, 0.55); }
+    50%       { box-shadow: 0 4px 28px rgba(37, 211, 102, 0.85); }
+}

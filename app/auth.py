@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, url_for, flash, redirect, request
 from flask_login import login_user, current_user, logout_user, login_required
-from app import bcrypt, db
+from app import bcrypt, db, limiter
 from datetime import datetime, timezone, timedelta
 from app.models import Admin
 
@@ -9,6 +9,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 auth = Blueprint('auth', __name__)
 
 @auth.route("/login", methods=['GET', 'POST'])
+@limiter.limit("10 per minute; 50 per hour")   # Brute-force protection
 def login():
     if current_user.is_authenticated:
         return redirect(url_for('main.dashboard')) # 'main' blueprint to be created
@@ -17,13 +18,33 @@ def login():
     form = LoginForm()
     if form.validate_on_submit():
         admin = Admin.query.filter_by(email=form.email.data).first()
+
+        # Account lockout check
+        if admin and admin.is_locked:
+            remaining = int((admin.locked_until - datetime.now(IST)).total_seconds() // 60) + 1
+            flash(f'Account is locked due to too many failed login attempts. Try again in {remaining} minute(s).', 'danger')
+            return render_template('login.html', title='Login', form=form)
+
         if admin and bcrypt.check_password_hash(admin.password, form.password.data):
+            admin.record_successful_login()
+            db.session.commit()
             login_user(admin, remember=form.remember.data)
             next_page = request.args.get('next')
             flash('Login Successful.', 'success')
             return redirect(next_page) if next_page else redirect(url_for('main.dashboard'))
         else:
-            flash('Login Unsuccessful. Please check email and password', 'danger')
+            if admin:
+                admin.record_failed_login()
+                db.session.commit()
+                attempts_left = max(0, 5 - (admin.failed_login_attempts or 0))
+                if admin.is_locked:
+                    flash('Account locked for 15 minutes due to too many failed attempts.', 'danger')
+                elif attempts_left <= 2:
+                    flash(f'Login Unsuccessful. {attempts_left} attempt(s) remaining before lockout.', 'danger')
+                else:
+                    flash('Login Unsuccessful. Please check email and password.', 'danger')
+            else:
+                flash('Login Unsuccessful. Please check email and password.', 'danger')
             
     return render_template('login.html', title='Login', form=form)
 
@@ -82,6 +103,7 @@ If you did not make this request then simply ignore this email and no changes wi
     send_email(admin.email, 'Password Reset Request', text_body, html_body)
 
 @auth.route("/reset_password", methods=['GET', 'POST'])
+@limiter.limit("5 per hour")   # Prevent email enumeration / spam
 def reset_request():
     if current_user.is_authenticated:
         return redirect(url_for('main.dashboard'))

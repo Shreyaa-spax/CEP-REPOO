@@ -24,6 +24,17 @@
                 <h4 class="card-title fw-bold text-primary">{{ animal.name }}</h4>
                 <p class="text-muted small mb-3"><i class="fas fa-map-marker-alt"></i> {{ animal.location_found or
                     'Location not specified' }}</p>
+
+                {% if animal.added_by %}
+                <div class="alert alert-info border-0 rounded-3 py-2 px-3 mb-3 d-flex align-items-center gap-2" style="background: #eff6ff;">
+                    <i class="fas fa-qrcode text-info flex-shrink-0"></i>
+                    <div>
+                        <div class="fw-semibold small" style="color:#1d4ed8;">Registered via Community QR</div>
+                        <div class="text-muted" style="font-size:0.8rem;"><i class="fas fa-phone me-1"></i>{{ animal.added_by }}</div>
+                    </div>
+                </div>
+                {% endif %}
+
                 <div class="d-flex justify-content-between mb-2">
                     <span class="fw-bold text-gray-800">Monthly Cost:</span>
                     <span class="text-success fw-bold">₹{{ "%.2f"|format(animal.monthly_cost) }}</span>

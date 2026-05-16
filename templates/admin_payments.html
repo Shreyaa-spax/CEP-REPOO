@@ -94,6 +94,7 @@
                             <th scope="col" class="py-3">Target</th>
                             <th scope="col" class="py-3">Method & Reference</th>
                             <th scope="col" class="py-3 text-end px-4">Amount</th>
+                            <th scope="col" class="py-3 text-center">Receipt</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -134,23 +135,30 @@
                             <td class="text-end fw-bold text-success fs-5 px-4">
                                 {% if d.payment_status == 'success' %}+ {% endif %}₹{{ "%.0f"|format(d.amount) }}
                             </td>
+                            <td class="text-center">
+                                {% if d.payment_status == 'success' %}
+                                <a href="{{ url_for('main.download_donation_receipt', donation_id=d.id) }}" class="btn btn-sm btn-outline-primary" title="Download Receipt"><i class="fas fa-file-pdf"></i></a>
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
                         </tr>
                         {% endfor %}
 
                         <!-- Virtual Adoptions -->
                         {% for s in sponsorships %}
                         <tr class="transaction-row" data-type="sponsorship"
-                            data-method="{{ (s.sponsorship_payment_method or 'Cash').lower() }}"
-                            data-status="{{ s.sponsorship_payment_status }}"
-                            data-date="{{ s.sponsorship_start_date.strftime('%Y-%m-%d') if s.sponsorship_start_date else '' }}"
-                            data-amount="{{ s.monthly_cost }}">
-                            <td class="px-4 text-muted small">{{ s.sponsorship_start_date.strftime('%Y-%m-%d') if
-                                s.sponsorship_start_date else 'N/A' }}</td>
+                            data-method="{{ (s.payment_method or 'Cash').lower() }}"
+                            data-status="{{ s.payment_status }}"
+                            data-date="{{ s.start_date.strftime('%Y-%m-%d') if s.start_date else '' }}"
+                            data-amount="{{ s.amount }}">
+                            <td class="px-4 text-muted small">{{ s.start_date.strftime('%Y-%m-%d') if
+                                s.start_date else 'N/A' }}</td>
                             <td><span class="badge bg-info text-dark rounded-pill px-3 py-2">Adoption</span></td>
                             <td>
-                                {% if s.sponsorship_payment_status == 'success' %}
+                                {% if s.payment_status == 'success' %}
                                 <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Success</span>
-                                {% elif s.sponsorship_payment_status == 'pending' %}
+                                {% elif s.payment_status == 'pending' %}
                                 <span class="badge bg-warning text-dark"><i class="fas fa-clock me-1"></i>Pending</span>
                                 {% else %}
                                 <span class="badge bg-danger"><i class="fas fa-times-circle me-1"></i>Failed</span>
@@ -161,24 +169,31 @@
                                 <div class="text-muted small">{{ s.sponsor.email if s.sponsor else '' }}</div>
                             </td>
                             <td>
-                                <a href="{{ url_for('main.view_animal', animal_id=s.id) }}"
+                                <a href="{{ url_for('main.view_animal', animal_id=s.animal_id) }}"
                                     class="text-decoration-none fw-bold text-dark"><i
-                                        class="fas fa-paw text-primary me-1"></i>{{ s.name }}</a>
+                                        class="fas fa-paw text-primary me-1"></i>{{ s.animal.name if s.animal else 'Unknown' }}</a>
                             </td>
                             <td>
-                                <div><span class="badge bg-secondary mb-1">{{ s.sponsorship_payment_method or 'Cash'
+                                <div><span class="badge bg-secondary mb-1">{{ s.payment_method or 'Cash'
                                         }}</span>
                                 </div>
-                                {% if s.sponsorship_payment_reference %}
+                                {% if s.payment_reference %}
                                 <code
-                                    class="text-dark bg-light px-2 py-1 rounded border">{{ s.sponsorship_payment_reference }}</code>
+                                    class="text-dark bg-light px-2 py-1 rounded border">{{ s.payment_reference }}</code>
                                 {% else %}
                                 <span class="text-muted small">N/A</span>
                                 {% endif %}
                             </td>
                             <td class="text-end fw-bold text-success fs-5 px-4">
-                                {% if s.sponsorship_payment_status == 'success' %}+ {% endif %}₹{{
-                                "%.0f"|format(s.monthly_cost) }}
+                                {% if s.payment_status == 'success' %}+ {% endif %}₹{{
+                                "%.0f"|format(s.amount) }}
+                            </td>
+                            <td class="text-center">
+                                {% if s.payment_status == 'success' %}
+                                <a href="{{ url_for('main.download_adoption_receipt', adoption_id=s.id) }}" class="btn btn-sm btn-outline-primary" title="Download Receipt"><i class="fas fa-file-pdf"></i></a>
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
                             </td>
                         </tr>
                         {% endfor %}
@@ -269,5 +284,8 @@
             el.addEventListener('change', applyFilters);
         }
     });
+
+    // ── Auto-refresh every 60s ──
+    setTimeout(function() { location.reload(); }, 60000);
 </script>
 {% endblock %}

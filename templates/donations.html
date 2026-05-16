@@ -30,10 +30,41 @@
     </div>
 </div>
 
+<!-- Search & Filter -->
+<div class="card shadow-sm border-0 mb-4 rounded-4">
+    <div class="card-body p-3 bg-light rounded-4">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <input type="text" id="searchInput" class="form-control shadow-sm border-0" placeholder="Search by name, email, campaign...">
+            </div>
+            <div class="col-md-3">
+                <select id="statusFilter" class="form-select shadow-sm border-0">
+                    <option value="all">All Statuses</option>
+                    <option value="success">Success</option>
+                    <option value="pending">Pending</option>
+                    <option value="failed">Failed</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select id="sortSelect" class="form-select shadow-sm border-0">
+                    <option value="default">Default Order</option>
+                    <option value="amount-asc">Amount ↑</option>
+                    <option value="amount-desc">Amount ↓</option>
+                    <option value="donor-asc">Donor A-Z</option>
+                    <option value="donor-desc">Donor Z-A</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-secondary w-100 shadow-sm" onclick="resetFilters()"><i class="fas fa-undo me-1"></i>Reset</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="card shadow mb-4 border-0">
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover table-striped mb-0 align-middle">
+            <table class="table table-hover table-striped mb-0 align-middle" id="dataTable">
                 <thead class="table-light">
                     <tr>
                         <th>ID</th>
@@ -47,7 +78,7 @@
                 </thead>
                 <tbody>
                     {% for donation in donations.items %}
-                    <tr>
+                    <tr data-donor="{{ donation.donor_name|lower }}" data-amount="{{ donation.amount }}" data-status="{{ donation.payment_status }}">
                         <td class="text-muted">#{{ donation.id }}</td>
                         <td>{{ donation.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
                         <td>
@@ -70,9 +101,11 @@
                             {% if donation.payment_status == 'pending' %}
                             <form action="{{ url_for('main.verify_donation', donation_id=donation.id) }}" method="POST"
                                 class="d-inline">
-                                <button type="submit" class="btn btn-sm btn-outline-success"
+                                <button type="submit" class="btn btn-sm btn-outline-success" name="action" value="approve"
                                     onclick="confirmAction(event, this.closest('form'), 'Verify this donation as successfully received?');">Verify</button>
                             </form>
+                            {% elif donation.payment_status == 'success' %}
+                            <a href="{{ url_for('main.download_donation_receipt', donation_id=donation.id) }}" class="btn btn-sm btn-outline-primary" title="Download Receipt"><i class="fas fa-file-pdf"></i></a>
                             {% else %}
                             <span class="text-muted small">Locked</span>
                             {% endif %}
@@ -115,4 +148,46 @@
     </nav>
     {% endif %}
 </div>
+
+<script>
+function applyFilters() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const status = document.getElementById('statusFilter').value.toLowerCase();
+    const sortVal = document.getElementById('sortSelect').value;
+    const tbody = document.querySelector('#dataTable tbody');
+    const rows = Array.from(tbody.querySelectorAll('tr[data-donor]'));
+
+    rows.forEach(row => {
+        const text = row.innerText.toLowerCase();
+        const rowStatus = row.getAttribute('data-status');
+        const matchSearch = !search || text.includes(search);
+        const matchStatus = status === 'all' || rowStatus === status;
+        row.style.display = (matchSearch && matchStatus) ? '' : 'none';
+    });
+
+    if (sortVal !== 'default') {
+        const [key, dir] = sortVal.split('-');
+        rows.sort((a, b) => {
+            let va = a.getAttribute('data-' + key) || '';
+            let vb = b.getAttribute('data-' + key) || '';
+            if (key !== 'donor') { va = parseFloat(va) || 0; vb = parseFloat(vb) || 0; }
+            if (dir === 'asc') return va > vb ? 1 : -1;
+            return va < vb ? 1 : -1;
+        });
+        rows.forEach(r => tbody.appendChild(r));
+    }
+}
+function resetFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('statusFilter').value = 'all';
+    document.getElementById('sortSelect').value = 'default';
+    applyFilters();
+}
+document.getElementById('searchInput').addEventListener('keyup', applyFilters);
+document.getElementById('statusFilter').addEventListener('change', applyFilters);
+document.getElementById('sortSelect').addEventListener('change', applyFilters);
+
+// Auto-refresh every 60s
+setTimeout(function() { location.reload(); }, 60000);
+</script>
 {% endblock %}

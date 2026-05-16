@@ -254,6 +254,20 @@
         });
     </script>
     {% block scripts %}{% endblock %}
+
+    {% if admin_whatsapp and whatsapp_msg is defined and whatsapp_msg %}
+    <!-- Floating WhatsApp Button -->
+    <a id="whatsapp-float-btn"
+       href="https://wa.me/{{ admin_whatsapp }}?text={{ whatsapp_msg | urlencode }}"
+       target="_blank"
+       rel="noopener noreferrer"
+       title="Chat with us on WhatsApp"
+       aria-label="Open WhatsApp Chat">
+        <i class="fab fa-whatsapp"></i>
+        <span class="wa-label">Chat with Us</span>
+    </a>
+    {% endif %}
+
 </body>
 
 </html>

@@ -1,0 +1,25 @@
+{
+  "name": "cep",
+  "version": "1.0.0",
+  "description": "",
+  "main": "test_scraper_full.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HanshalBobate/CEP.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/HanshalBobate/CEP/issues"
+  },
+  "homepage": "https://github.com/HanshalBobate/CEP#readme",
+  "dependencies": {
+    "playwright": "^1.59.1",
+    "sqlite3": "^6.0.1"
+  }
+}

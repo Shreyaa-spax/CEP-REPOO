@@ -26,7 +26,28 @@ class Admin(db.Model, UserMixin):
     username = db.Column(db.String(20), unique=True, nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
     password = db.Column(db.String(60), nullable=False)
+    # Security: brute-force lockout fields
+    failed_login_attempts = db.Column(db.Integer, nullable=False, default=0)
+    locked_until = db.Column(db.DateTime, nullable=True)
     
+    @property
+    def is_locked(self):
+        """Returns True if the account is currently locked out."""
+        if self.locked_until and self.locked_until > datetime.now(IST):
+            return True
+        return False
+
+    def record_failed_login(self):
+        """Increment failed attempts; lock account after 5 consecutive failures for 15 minutes."""
+        self.failed_login_attempts = (self.failed_login_attempts or 0) + 1
+        if self.failed_login_attempts >= 5:
+            self.locked_until = datetime.now(IST) + timedelta(minutes=15)
+
+    def record_successful_login(self):
+        """Reset failed attempts on successful login."""
+        self.failed_login_attempts = 0
+        self.locked_until = None
+
     def get_reset_token(self):
         s = Serializer(current_app.config['SECRET_KEY'])
         return s.dumps({'user_id': self.id})
@@ -183,24 +204,67 @@ class Animal(db.Model):
     location_update_time = db.Column(db.DateTime, nullable=True)
     is_available_for_adoption = db.Column(db.Boolean, default=False)
     is_physically_adoptable = db.Column(db.Boolean, default=False)
-    is_sponsored = db.Column(db.Boolean, default=False)
-    sponsorship_payment_status = db.Column(db.String(50), nullable=True) # pending, success
+    # Legacy single-sponsor fields kept for DB compatibility; logic now uses VirtualAdoption
+    is_sponsored = db.Column(db.Boolean, default=False)          # True if at least 1 active approved adoption
+    sponsorship_payment_status = db.Column(db.String(50), nullable=True)
     sponsorship_payment_method = db.Column(db.String(50), nullable=True)
     sponsorship_payment_reference = db.Column(db.String(100), nullable=True)
     sponsorship_start_date = db.Column(db.Date, nullable=True)
     sponsorship_end_date = db.Column(db.Date, nullable=True)
     date_added = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(IST))
+    added_by = db.Column(db.String(20), nullable=True)
     # Foreign Key & Relationships
-    sponsor_id = db.Column(db.Integer, db.ForeignKey('sponsors.id'), nullable=True)
+    sponsor_id = db.Column(db.Integer, db.ForeignKey('sponsors.id'), nullable=True)  # legacy; first sponsor
     expenses = db.relationship('AnimalExpense', backref='animal', lazy=True, cascade="all, delete-orphan")
     notes = db.relationship('AnimalNote', backref='animal', lazy=True, cascade="all, delete-orphan")
+    virtual_adoptions = db.relationship('VirtualAdoption', backref='animal', lazy='dynamic',
+                                        cascade='all, delete-orphan')
+
+    @property
+    def active_adoption_count(self):
+        """Number of currently approved & active virtual adoptions."""
+        today = datetime.now(IST).date()
+        return self.virtual_adoptions.filter_by(
+            payment_status='success', is_active=True
+        ).filter(VirtualAdoption.end_date >= today).count()
+
+    @property
+    def active_sponsors(self):
+        """List of Sponsor objects with an active approved adoption."""
+        today = datetime.now(IST).date()
+        adoptions = self.virtual_adoptions.filter_by(
+            payment_status='success', is_active=True
+        ).filter(VirtualAdoption.end_date >= today).all()
+        return [a.sponsor for a in adoptions if a.sponsor]
 
     @property
     def total_expenses(self):
         return sum(e.amount for e in self.expenses)
 
     def __repr__(self):
-        return f"Animal('{self.name}', {self.monthly_cost}, Sponsored: {self.is_sponsored})"
+        return f"Animal('{self.name}', {self.monthly_cost}, Sponsors: {self.active_adoption_count})"
+
+
+class VirtualAdoption(db.Model):
+    """Tracks each individual virtual adoption. Multiple per animal are allowed."""
+    __tablename__ = 'virtual_adoptions'
+
+    id = db.Column(db.Integer, primary_key=True)
+    animal_id = db.Column(db.Integer, db.ForeignKey('animals.id'), nullable=False)
+    sponsor_id = db.Column(db.Integer, db.ForeignKey('sponsors.id'), nullable=False)
+    start_date = db.Column(db.Date, nullable=False)
+    end_date = db.Column(db.Date, nullable=False)
+    amount = db.Column(db.Float, nullable=False)          # amount paid for this period
+    payment_status = db.Column(db.String(50), nullable=False, default='pending')  # pending / success / failed
+    payment_method = db.Column(db.String(50), nullable=True)
+    payment_reference = db.Column(db.String(100), nullable=True)
+    is_active = db.Column(db.Boolean, default=True)       # set False when admin rejects or period expires
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(IST))
+
+    sponsor = db.relationship('Sponsor', backref=db.backref('virtual_adoptions', lazy='dynamic'))
+
+    def __repr__(self):
+        return f"VirtualAdoption(animal={self.animal_id}, sponsor={self.sponsor_id}, status={self.payment_status})"
 
 class AnimalExpense(db.Model):
     __tablename__ = 'animal_expenses'
@@ -278,6 +342,13 @@ class Event(db.Model):
     date_created = db.Column(db.DateTime, default=lambda: datetime.now(IST))
     is_published = db.Column(db.Boolean, default=True)
 
+    @property
+    def is_upcoming(self):
+        return self.event_date >= datetime.now(IST).replace(tzinfo=None)
+
+    def __repr__(self):
+        return f"Event('{self.title}', '{self.event_date}')"
+
 
 class PhysicalAdoptionRequest(db.Model):
     __tablename__ = 'physical_adoption_requests'
@@ -308,12 +379,59 @@ class Story(db.Model):
     expires_at = db.Column(db.DateTime, nullable=False)
     is_active = db.Column(db.Boolean, default=True)
 
+    def __repr__(self):
+        return f"Story('{self.title}', active={self.is_active})"
+
+
+
+class QRBatch(db.Model):
+    """A named batch/drive of blank QR codes generated together.
+    Each batch can be distributed to a specific person or locality.
+    """
+    __tablename__ = 'qr_batches'
+
+    id = db.Column(db.Integer, primary_key=True)
+    label = db.Column(db.String(150), nullable=False)              # e.g. "Pune Drive May 2026"
+    sold_to = db.Column(db.String(150), nullable=True)             # e.g. name / organisation
+    notes = db.Column(db.Text, nullable=True)                      # any extra context
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(IST))
+    # Relationship
+    qr_codes = db.relationship('BlankQRCode', backref='batch', lazy='dynamic',
+                               cascade='all, delete-orphan')
 
     @property
-    def is_upcoming(self):
-        return self.event_date >= datetime.now(IST).replace(tzinfo=None)
+    def total(self):
+        return self.qr_codes.count()
+
+    @property
+    def claimed(self):
+        return self.qr_codes.filter_by(is_claimed=True).count()
+
+    @property
+    def unclaimed(self):
+        return self.qr_codes.filter_by(is_claimed=False).count()
 
     def __repr__(self):
-        return f"Event('{self.title}', '{self.event_date}')"
+        return f"QRBatch('{self.label}', total={self.total})"
 
 
+class BlankQRCode(db.Model):
+    """Represents a pre-generated blank QR code that can be sold/distributed.
+    When scanned for the first time, the public user can register an animal.
+    Once claimed, the QR permanently points to the registered animal's profile.
+    """
+    __tablename__ = 'blank_qr_codes'
+
+    id = db.Column(db.Integer, primary_key=True)
+    token = db.Column(db.String(64), unique=True, nullable=False)  # Unique URL-safe token
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(IST))
+    is_claimed = db.Column(db.Boolean, default=False, nullable=False)
+    claimed_at = db.Column(db.DateTime, nullable=True)
+    # The animal registered through this QR code
+    animal_id = db.Column(db.Integer, db.ForeignKey('animals.id'), nullable=True)
+    animal = db.relationship('Animal', backref='qr_code', uselist=False)
+    # Batch this QR code belongs to
+    batch_id = db.Column(db.Integer, db.ForeignKey('qr_batches.id'), nullable=True)
+
+    def __repr__(self):
+        return f"BlankQRCode(token='{self.token}', claimed={self.is_claimed})"

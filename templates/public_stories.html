@@ -25,6 +25,7 @@
                     <div class="position-relative">
                         <video src="{{ url_for('main.serve_file', file_id=story.video_file_id, preview=1) }}"
                             class="w-100" style="height: 300px; object-fit: cover; background: #111;" muted loop
+                            playsinline preload="metadata"
                             onmouseover="this.play()" onmouseout="this.pause()"></video>
 
                         <div class="position-absolute top-0 end-0 p-3">
@@ -68,16 +69,27 @@
                                 <video id="video{{ story.id }}"
                                     src="{{ url_for('main.serve_file', file_id=story.video_file_id, modal=1) }}"
                                     class="w-100" style="max-height: 85vh; object-fit: contain;" controls playsinline
-                                    preload="none"></video>
+                                    preload="metadata"></video>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <script>
-                    document.getElementById('storyModal{{ story.id }}').addEventListener('hidden.bs.modal', function () {
-                        document.getElementById('video{{ story.id }}').pause();
-                    });
+                    (function() {
+                        var modal = document.getElementById('storyModal{{ story.id }}');
+                        var video = document.getElementById('video{{ story.id }}');
+                        // Auto-play when modal opens
+                        modal.addEventListener('shown.bs.modal', function () {
+                            video.currentTime = 0;
+                            video.play().catch(function(){});
+                        });
+                        // Pause and reset when modal closes
+                        modal.addEventListener('hidden.bs.modal', function () {
+                            video.pause();
+                            video.currentTime = 0;
+                        });
+                    })();
                 </script>
             </div>
             {% else %}
