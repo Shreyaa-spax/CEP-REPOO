@@ -4,8 +4,8 @@
 
 {% block content %}
 <!-- Hero Section -->
-<header class="masthead pb-5 pt-5"
-    style="background: linear-gradient(135deg, rgba(20,33,61,0.9), rgba(43,65,98,0.85)), url('{{ url_for('static', filename='img/hero.jpg') }}') no-repeat center center scroll; background-size: cover; padding-top: 10.5rem; padding-bottom: 6rem; min-height: 80vh; display: flex; align-items: center;">
+<header class="masthead pb-5 pt-5" data-nav-theme="hero"
+    style="background: linear-gradient(135deg, var(--hero-surface-color), var(--hero-surface-color)), url('{{ url_for('static', filename='img/hero.jpg') }}') no-repeat center center scroll; background-size: cover; background-blend-mode: multiply; padding-top: 10.5rem; padding-bottom: 6rem; min-height: 80vh; display: flex; align-items: center;">
     <div class="container px-4 px-lg-5">
         <div class="row gx-4 gx-lg-5 justify-content-center">
             <div class="col-lg-8 text-center text-white">
@@ -15,17 +15,19 @@
                 <p class="text-white-75 mb-5 fs-5">Join Save Speechless Organization (SSO) in rescuing, treating, and
                     relocating abandoned animals. Your single donation or sponsorship ensures they receive the medical
                     care and love they so desperately need.</p>
+                <div class="d-flex flex-column flex-sm-row justify-content-center gap-3">
                 <a class="btn btn-primary btn-xl rounded-pill text-uppercase px-5 py-3 fw-bold shadow hover-lift"
                     href="{{ url_for('main.public_campaigns') }}">Make an Impact</a>
-                <a class="btn btn-outline-light btn-xl rounded-pill text-uppercase px-5 py-3 fw-bold ms-3 hover-lift"
+                <a class="btn btn-outline-light btn-xl rounded-pill text-uppercase px-5 py-3 fw-bold hover-lift"
                     href="{{ url_for('main.public_adoption') }}">Sponsor a Pet</a>
+                </div>
             </div>
         </div>
     </div>
 </header>
 
 <!-- Statistics Section (Dynamic) -->
-<section class="page-section bg-primary text-white py-5" id="stats">
+<section class="page-section bg-primary text-white py-5" id="stats" data-nav-theme="accent">
     <div class="container px-4 px-lg-5">
         <div class="row gx-4 gx-lg-5 text-center">
             <div class="col-lg-4 col-md-6 mb-4 mb-lg-0">
@@ -48,7 +50,7 @@
 </section>
 
 <!-- About Section -->
-<section class="page-section py-5 my-5" id="about">
+<section class="page-section py-5 my-5" id="about" data-nav-theme="light">
     <div class="container px-4 px-lg-5">
         <div class="row gx-4 gx-lg-5 justify-content-center">
             <div class="col-lg-8 text-center">
@@ -64,7 +66,7 @@
 </section>
 
 <!-- Featured Campaigns Preview -->
-<section class="page-section bg-light py-5">
+<section class="page-section bg-light py-5" data-nav-theme="light">
     <div class="container px-4 px-lg-5 mt-5">
         <h2 class="text-center fw-bold mb-2">Urgent Campaigns</h2>
         <hr class="divider opacity-100 bg-primary mx-auto mb-5" style="width: 50px; height: 3px;">
@@ -117,7 +119,7 @@
 <!-- ═══════════════════════════════════════════════════════════════
      SOCIAL MEDIA FEED SECTION
 ═══════════════════════════════════════════════════════════════ -->
-<section class="page-section py-5" id="social-feed"
+<section class="page-section py-5" id="social-feed" data-nav-theme="dark"
     style="background: linear-gradient(135deg, #0f1923 0%, #1a2d45 100%);">
     <div class="container px-4 px-lg-5">
 
@@ -152,6 +154,8 @@
                     {% if facebook_page_url and facebook_page_url != '#' %}
                     {% set fb_encoded = facebook_page_url | urlencode %}
                     <iframe
+                        class="fb-responsive-embed"
+                        data-base-src="https://www.facebook.com/plugins/page.php?href={{ fb_encoded }}&tabs=timeline&width=500&height=500&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=true&appId"
                         src="https://www.facebook.com/plugins/page.php?href={{ fb_encoded }}&tabs=timeline&width=500&height=500&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=true&appId"
                         width="100%" height="500" style="border:none; overflow:hidden; background:#fff;" scrolling="no"
                         frameborder="0" allowfullscreen="true"

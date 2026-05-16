@@ -284,24 +284,38 @@
             </div>
 
             <!-- Contact -->
-            <div class="section-label"><i class="fas fa-phone"></i> Your Contact</div>
+            <div class="section-label"><i class="fas fa-user"></i> Finder Details</div>
+
+            <div class="mb-3">
+                <label for="finderNameInput" class="form-label">Your Name <span class="required-star">*</span></label>
+                <input type="text" class="form-control" id="finderNameInput" name="finder_name"
+                       placeholder="e.g. Rahul Patil"
+                       value="{{ form_data.get('finder_name', '') }}" required>
+            </div>
+
+            <div class="mb-3">
+                <label for="finderLocalityInput" class="form-label">Your Locality / Area <span class="required-star">*</span></label>
+                <input type="text" class="form-control" id="finderLocalityInput" name="finder_locality"
+                       placeholder="e.g. Kothrud, Pune"
+                       value="{{ form_data.get('finder_locality', '') }}" maxlength="200" required>
+            </div>
 
             <div class="mb-3">
                 <label for="phoneInput" class="form-label">Your Phone Number <span class="required-star">*</span></label>
                 <div class="phone-input-wrapper">
                     <span class="phone-prefix">+91</span>
-                    <input type="tel" class="form-control" id="phoneInput" name="added_by"
+                    <input type="tel" class="form-control" id="phoneInput" name="finder_phone"
                            placeholder="9876543210"
                            pattern="[0-9]{10}"
                            maxlength="10"
-                           value="{{ form_data.get('added_by', '') }}" required>
+                           value="{{ form_data.get('finder_phone', '') }}" required>
                 </div>
                 <div class="form-text">10-digit number without the country code.</div>
             </div>
 
             <div class="privacy-note mb-4">
                 <i class="fas fa-shield-alt mt-1 flex-shrink-0"></i>
-                <div>Your phone number is <strong>shared only with the NGO team</strong> so they can follow up with you. It will never be displayed publicly.</div>
+                <div>Your name, locality, and phone number are <strong>shared only with the NGO team</strong> so they can follow up with you. They will never be displayed publicly.</div>
             </div>
 
             <button type="submit" class="btn-submit" id="submitBtn">

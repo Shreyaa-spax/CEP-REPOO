@@ -282,6 +282,27 @@
         .sig-block {
             text-align: center;
         }
+
+        .sig-art {
+            height: 68px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            margin: 0 auto -6px;
+        }
+
+        .sig-art img {
+            display: block;
+            max-width: 170px;
+            max-height: 64px;
+            object-fit: contain;
+        }
+
+        .sig-art.stamp img {
+            max-width: 88px;
+            max-height: 88px;
+            opacity: 0.95;
+        }
         
         .sig-line {
             width: 130px;
@@ -423,10 +444,16 @@
 
                 <div class="sig-row">
                     <div class="sig-block">
+                        <div class="sig-art stamp">
+                            <img src="{{ stamp_src or url_for('static', filename='img/stamp.png') }}" alt="SSO NGO stamp">
+                        </div>
                         <div class="sig-line"></div>
                         <div class="sig-label">Campaign Manager</div>
                     </div>
                     <div class="sig-block">
+                        <div class="sig-art signature">
+                            <img src="{{ director_sign_src or url_for('static', filename='img/director_sign.png') }}" alt="Director signature">
+                        </div>
                         <div class="sig-line"></div>
                         <div class="sig-label">Director, SSO NGO</div>
                     </div>

@@ -213,12 +213,19 @@ class Animal(db.Model):
     sponsorship_end_date = db.Column(db.Date, nullable=True)
     date_added = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(IST))
     added_by = db.Column(db.String(20), nullable=True)
+    finder_name = db.Column(db.String(100), nullable=True)
+    finder_phone = db.Column(db.String(20), nullable=True)
+    finder_locality = db.Column(db.String(200), nullable=True)
     # Foreign Key & Relationships
     sponsor_id = db.Column(db.Integer, db.ForeignKey('sponsors.id'), nullable=True)  # legacy; first sponsor
     expenses = db.relationship('AnimalExpense', backref='animal', lazy=True, cascade="all, delete-orphan")
     notes = db.relationship('AnimalNote', backref='animal', lazy=True, cascade="all, delete-orphan")
     virtual_adoptions = db.relationship('VirtualAdoption', backref='animal', lazy='dynamic',
                                         cascade='all, delete-orphan')
+
+    @property
+    def qr_reporter_phone(self):
+        return self.finder_phone or self.added_by
 
     @property
     def active_adoption_count(self):

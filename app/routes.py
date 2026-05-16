@@ -1641,15 +1641,25 @@ def public_qr_register(token):
         description = request.form.get("description", "").strip()
         medical_history = request.form.get("medical_history", "").strip() or None
         location_found = request.form.get("location_found", "").strip() or None
-        added_by = request.form.get("added_by", "").strip()
+        finder_name = request.form.get("finder_name", "").strip()
+        finder_phone = request.form.get("finder_phone", "").strip()
+        finder_locality = request.form.get("finder_locality", "").strip()
 
         errors = []
         if not name:
             errors.append("Animal name is required.")
         if not description:
             errors.append("A short description is required.")
-        if not added_by:
+        if not finder_name:
+            errors.append("Your name is required so the NGO knows who reported this animal.")
+        if not finder_phone:
             errors.append("Your phone number is required so the NGO can contact you.")
+        if not finder_locality:
+            errors.append("Your locality is required so the NGO can understand your area.")
+        elif len(finder_locality) > 200:
+            errors.append("Your locality must be 200 characters or fewer.")
+        if finder_phone and (not finder_phone.isdigit() or len(finder_phone) != 10):
+            errors.append("Phone number must be a valid 10-digit number.")
 
         if errors:
             return render_template("public_qr_register.html", title="Register Animal via QR",
@@ -1678,7 +1688,10 @@ def public_qr_register(token):
             is_available_for_adoption=False,
             is_physically_adoptable=False,
             image_file=image_file_id,
-            added_by=added_by
+            added_by=finder_phone,
+            finder_name=finder_name,
+            finder_phone=finder_phone,
+            finder_locality=finder_locality
         )
         db.session.add(animal)
         db.session.flush()

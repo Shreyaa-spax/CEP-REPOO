@@ -1,8 +1,8 @@
 {% extends "admin_layout.html" %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0 text-gray-800">Manage Animals</h1>
+<div class="d-flex justify-content-between align-items-center mb-4 admin-list-header">
+    <h1 class="h3 mb-0 text-gray-800 admin-section-title">Manage Animals</h1>
     <a href="{{ url_for('main.new_animal') }}" class="btn btn-primary shadow-sm"><i
             class="fas fa-plus fa-sm text-white-50"></i> Add Animal</a>
 </div>
@@ -39,14 +39,14 @@
 
 <div class="card shadow mb-4 border-0">
     <div class="card-body p-0">
-        <div class="table-responsive">
+        <div class="table-responsive admin-table-scroll">
             <table class="table table-hover table-striped mb-0 align-middle" id="dataTable">
                 <thead class="table-light">
                     <tr>
                         <th>ID</th>
                         <th>Name</th>
                         <th>Location Found</th>
-                        <th>Added By (QR)</th>
+                        <th>QR Reporter</th>
                         <th>Monthly Cost</th>
                         <th>Status</th>
                         <th>Actions</th>
@@ -59,10 +59,20 @@
                         <td class="fw-bold">{{ animal.name }}</td>
                         <td>{{ animal.location_found or 'Not Specified' }}</td>
                         <td>
-                            {% if animal.added_by %}
-                            <span class="badge rounded-pill text-bg-info" style="font-size:0.75rem;">
-                                <i class="fas fa-phone me-1"></i>{{ animal.added_by }}
-                            </span>
+                            {% if animal.finder_name or animal.qr_reporter_phone or animal.finder_locality %}
+                            <div class="small">
+                                {% if animal.finder_name %}
+                                <div class="fw-semibold">{{ animal.finder_name }}</div>
+                                {% endif %}
+                                {% if animal.qr_reporter_phone %}
+                                <div class="text-info-emphasis">
+                                    <i class="fas fa-phone me-1"></i>{{ animal.qr_reporter_phone }}
+                                </div>
+                                {% endif %}
+                                {% if animal.finder_locality %}
+                                <div class="text-muted">{{ animal.finder_locality }}</div>
+                                {% endif %}
+                            </div>
                             {% else %}
                             <span class="text-muted small">—</span>
                             {% endif %}

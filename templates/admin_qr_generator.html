@@ -19,6 +19,10 @@
             <div class="card-body p-4">
                 {% if animals %}
                 <div class="mb-3">
+                    <label for="animalSearch" class="form-label fw-semibold">Search by ID or Name</label>
+                    <input type="text" class="form-control mb-3" id="animalSearch"
+                        placeholder="Type #18, Bauna, Chintu...">
+
                     <label for="animalSelect" class="form-label fw-semibold">Choose Animal</label>
                     <select class="form-select form-select-lg" id="animalSelect">
                         <option value="" disabled selected>-- Select an animal --</option>
@@ -60,7 +64,8 @@
             <div class="card-body p-4">
                 <h6 class="fw-bold mb-3"><i class="fas fa-info-circle text-info me-2"></i>How It Works</h6>
                 <ol class="mb-0 ps-3 text-muted small" style="line-height: 2;">
-                    <li>Select an animal from the dropdown</li>
+                    <li>Search by animal ID or name</li>
+                    <li>Press <strong>Enter</strong> to auto-select the first match, or choose from the dropdown</li>
                     <li>Click <strong>Generate QR Code</strong></li>
                     <li>Download and print / share the QR</li>
                     <li>When someone spots the animal on the street, they scan the QR</li>
@@ -127,6 +132,7 @@
 {% block scripts %}
 {{ super() }}
 <script>
+    const searchInput = document.getElementById('animalSearch');
     const select = document.getElementById('animalSelect');
     const generateBtn = document.getElementById('generateBtn');
     const qrPlaceholder = document.getElementById('qrPlaceholder');
@@ -139,6 +145,61 @@
     const publicUrlText = document.getElementById('publicUrlText');
 
     const baseOrigin = window.location.origin;
+    const defaultOptionHtml = '<option value="" disabled selected>-- Select an animal --</option>';
+    const originalAnimalOptions = Array.from(select.querySelectorAll('option'))
+        .filter(option => option.value)
+        .map(option => ({
+            value: option.value,
+            name: option.dataset.name,
+            label: option.textContent.trim()
+        }));
+
+    function rebuildAnimalOptions(query = '') {
+        const normalizedQuery = query.trim().toLowerCase();
+        const filteredOptions = normalizedQuery
+            ? originalAnimalOptions.filter(option => option.label.toLowerCase().includes(normalizedQuery))
+            : originalAnimalOptions;
+
+        select.innerHTML = defaultOptionHtml;
+        filteredOptions.forEach(option => {
+            const el = document.createElement('option');
+            el.value = option.value;
+            el.dataset.name = option.name;
+            el.textContent = option.label;
+            select.appendChild(el);
+        });
+
+        select.selectedIndex = 0;
+        generateBtn.disabled = true;
+        urlPreview.classList.add('d-none');
+    }
+
+    searchInput.addEventListener('input', function () {
+        rebuildAnimalOptions(this.value);
+    });
+
+    function selectFirstMatchingAnimal() {
+        const normalizedQuery = searchInput.value.trim().toLowerCase();
+        const firstMatch = originalAnimalOptions.find(option =>
+            option.label.toLowerCase().includes(normalizedQuery)
+        );
+
+        if (!firstMatch) {
+            return false;
+        }
+
+        rebuildAnimalOptions(searchInput.value);
+        select.value = firstMatch.value;
+        select.dispatchEvent(new Event('change'));
+        generateBtn.focus();
+        return true;
+    }
+
+    searchInput.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        selectFirstMatchingAnimal();
+    });
 
     select.addEventListener('change', function () {
         generateBtn.disabled = !this.value;

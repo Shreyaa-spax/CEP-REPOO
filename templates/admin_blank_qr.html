@@ -86,9 +86,9 @@
                     <li>Print & distribute / sell the QR tags</li>
                     <li>Recipient spots a stray — scans the QR</li>
                     <li>First scan shows an <strong>Add Animal</strong> form</li>
-                    <li>They fill name, description, photo &amp; <strong>phone</strong></li>
+                    <li>They fill animal details plus their <strong>name, phone, and locality</strong></li>
                     <li>QR permanently links to that animal's profile</li>
-                    <li>NGO tracks who added via the <em>added_by</em> field</li>
+                    <li>NGO can track the reporter details from the saved QR registration data</li>
                 </ol>
             </div>
         </div>
@@ -182,11 +182,25 @@
                                                    class="text-decoration-none text-dark">{{ qr.animal.name }}</a>
                                             </div>
                                             <div class="text-muted" style="font-size:0.72rem;">
-                                                <i class="fas fa-phone me-1"></i>{{ qr.animal.added_by or '—' }}
+                                                {% if qr.animal.finder_name %}
+                                                <i class="fas fa-user me-1"></i>{{ qr.animal.finder_name }}
+                                                {% endif %}
+                                                {% if qr.animal.qr_reporter_phone %}
+                                                {% if qr.animal.finder_name %} · {% endif %}
+                                                <i class="fas fa-phone me-1"></i>{{ qr.animal.qr_reporter_phone }}
+                                                {% endif %}
                                                 {% if qr.claimed_at %}
                                                 · {{ qr.claimed_at.strftime('%d %b') }}
                                                 {% endif %}
+                                                {% if not qr.animal.finder_name and not qr.animal.qr_reporter_phone %}
+                                                —
+                                                {% endif %}
                                             </div>
+                                            {% if qr.animal.finder_locality %}
+                                            <div class="text-muted" style="font-size:0.72rem;">
+                                                <i class="fas fa-location-dot me-1"></i>{{ qr.animal.finder_locality }}
+                                            </div>
+                                            {% endif %}
                                         </div>
                                     </div>
                                 </div>

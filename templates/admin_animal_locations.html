@@ -32,7 +32,7 @@
                     <th class="ps-4" style="width:50px;">#</th>
                     <th>Animal</th>
                     <th>Originally Found</th>
-                    <th>Added By (QR)</th>
+                    <th>QR Reporter</th>
                     <th>Latitude</th>
                     <th>Longitude</th>
                     <th>Last Updated</th>
@@ -72,10 +72,20 @@
                         {% endif %}
                     </td>
                     <td>
-                        {% if animal.added_by %}
-                        <span class="badge rounded-pill text-bg-info" style="font-size:0.72rem;">
-                            <i class="fas fa-phone me-1"></i>{{ animal.added_by }}
-                        </span>
+                        {% if animal.finder_name or animal.qr_reporter_phone or animal.finder_locality %}
+                        <div class="small">
+                            {% if animal.finder_name %}
+                            <div class="fw-semibold">{{ animal.finder_name }}</div>
+                            {% endif %}
+                            {% if animal.qr_reporter_phone %}
+                            <div class="text-info-emphasis">
+                                <i class="fas fa-phone me-1"></i>{{ animal.qr_reporter_phone }}
+                            </div>
+                            {% endif %}
+                            {% if animal.finder_locality %}
+                            <div class="text-muted">{{ animal.finder_locality }}</div>
+                            {% endif %}
+                        </div>
                         {% else %}
                         <span class="text-muted fst-italic small">—</span>
                         {% endif %}

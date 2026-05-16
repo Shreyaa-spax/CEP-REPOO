@@ -12,6 +12,17 @@ from reportlab.lib.colors import HexColor
 # Landscape A4 length is 841.89, height is 595.27, wait, certificates are Portrait.
 # Portrait A4 width is 595.27, height is 841.89
 
+
+def draw_fitted_centred_string(canvas_obj, center_x, y, text, font_name, font_size, color, max_width, min_font_size=16):
+    size = font_size
+    safe_text = str(text or '')
+    while size > min_font_size and pdfmetrics.stringWidth(safe_text, font_name, size) > max_width:
+        size -= 1
+    canvas_obj.setFont(font_name, size)
+    canvas_obj.setFillColor(color)
+    canvas_obj.drawCentredString(center_x, y, safe_text)
+    return size
+
 def generate_certificate_pdf(cert_type, context):
     """
     Overlays dynamic text onto a pre-rendered base PDF certificate.
@@ -101,19 +112,43 @@ def generate_certificate_pdf(cert_type, context):
         # ──────────────────────────────────────────────────────────
         elif cert_type == 'certificate_virtual_adoption':
             # Sponsor Name
-            c.setFont("Times-Roman", 36)
-            c.setFillColor(HexColor('#2c1a04'))
-            c.drawCentredString(center_x, 455, context.get('sponsor_name', ''))
+            draw_fitted_centred_string(
+                c,
+                center_x,
+                530,
+                context.get('sponsor_name', ''),
+                "Times-Roman",
+                32,
+                HexColor('#2c1a04'),
+                340,
+                min_font_size=24
+            )
             
-            # Animal Name (replacing HTML <strong>{{ animal_name }}</strong>, we roughly position it)
-            c.setFont("Times-Bold", 16)
-            c.setFillColor(HexColor('#8a6020'))
-            c.drawCentredString(center_x, 365, context.get('animal_name', ''))
+            # Animal Name inside the adoption card
+            draw_fitted_centred_string(
+                c,
+                center_x,
+                427,
+                context.get('animal_name', ''),
+                "Times-Bold",
+                20,
+                HexColor('#ffffff'),
+                250,
+                min_font_size=13
+            )
             
-            # Date
-            c.setFont("Times-Italic", 12)
-            c.setFillColor(HexColor('#8a6020'))
-            c.drawCentredString(center_x, 234, f"Adopted on {context.get('start_date', '')}")
+            # Date inside the sponsorship ribbon
+            draw_fitted_centred_string(
+                c,
+                center_x,
+                290,
+                f"Adopted on {context.get('start_date', '')}",
+                "Times-Italic",
+                13,
+                HexColor('#8a6020'),
+                240,
+                min_font_size=10
+            )
             
             # Certificate ID
             c.setFont("Helvetica", 8)

@@ -181,9 +181,21 @@
             <div><strong>Location:</strong> {{ animal.location_found }}</div>
         </div>
         {% endif %}
+        {% if animal.finder_name %}
+        <div class="item">
+            <i class="fas fa-user"></i>
+            <div><strong>Reported by:</strong> {{ animal.finder_name }}</div>
+        </div>
+        {% endif %}
+        {% if animal.finder_locality %}
+        <div class="item">
+            <i class="fas fa-location-dot"></i>
+            <div><strong>Your locality:</strong> {{ animal.finder_locality }}</div>
+        </div>
+        {% endif %}
         <div class="item">
             <i class="fas fa-phone"></i>
-            <div><strong>Your Contact:</strong> {{ animal.added_by }}</div>
+            <div><strong>Your Contact:</strong> {{ animal.qr_reporter_phone or '—' }}</div>
         </div>
         <div class="item">
             <i class="fas fa-calendar-alt"></i>

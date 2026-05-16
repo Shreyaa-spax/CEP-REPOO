@@ -1,8 +1,8 @@
 {% extends "admin_layout.html" %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0 text-gray-800">Donation History</h1>
+<div class="d-flex justify-content-between align-items-center mb-4 admin-list-header">
+    <h1 class="h3 mb-0 text-gray-800 admin-section-title">Donation History</h1>
     <a href="{{ url_for('main.record_donation') }}" class="btn btn-success shadow-sm"><i
             class="fas fa-hand-holding-heart fa-sm text-white-50"></i> Record Offline Donation</a>
 </div>
@@ -63,7 +63,7 @@
 
 <div class="card shadow mb-4 border-0">
     <div class="card-body p-0">
-        <div class="table-responsive">
+        <div class="table-responsive admin-table-scroll">
             <table class="table table-hover table-striped mb-0 align-middle" id="dataTable">
                 <thead class="table-light">
                     <tr>

@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
 
     <!-- Custom Public CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/public.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/public.css', v='20260516j') }}">
 </head>
 
 <body class="public-body">
@@ -28,20 +28,20 @@
     </script>
 
     <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg fixed-top navbar-public transition-all" id="mainNav">
+    <nav class="navbar navbar-expand-xl fixed-top navbar-public transition-all" id="mainNav">
         <div class="container-fluid px-4 px-lg-5">
             <a class="navbar-brand fw-bold text-uppercase d-flex align-items-center" href="{{ url_for('main.index') }}">
                 <i class="fas fa-paw bg-primary text-white p-2 rounded-circle me-2 icon-shadow"></i>
                 <span>SSO NGO</span>
             </a>
-            <button class="navbar-toggler navbar-toggler-right border-0" type="button" data-bs-toggle="collapse"
+            <button class="navbar-toggler navbar-toggler-right border-0 shadow-none" type="button" data-bs-toggle="collapse"
                 data-bs-target="#navbarResponsive" aria-controls="navbarResponsive" aria-expanded="false"
                 aria-label="Toggle navigation">
-                Menu
+                <span class="me-1">Menu</span>
                 <i class="fas fa-bars"></i>
             </button>
             <div class="collapse navbar-collapse" id="navbarResponsive">
-                <ul class="navbar-nav ms-auto py-4 py-lg-0 align-items-center">
+                <ul class="navbar-nav ms-auto py-3 py-lg-0 align-items-center">
                     <li class="nav-item"><a class="nav-link px-lg-3 py-3 py-lg-4"
                             href="{{ url_for('main.index') }}">Home</a></li>
 
@@ -88,7 +88,7 @@
                         </ul>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link fw-bold px-3 {% if request.endpoint == 'main.public_stories' %}active{% endif %}"
+                        <a class="nav-link fw-bold px-lg-3 py-3 py-lg-4 {% if request.endpoint == 'main.public_stories' %}active{% endif %}"
                             href="{{ url_for('main.public_stories') }}"><i
                                 class="fas fa-play-circle text-danger me-1"></i>Stories</a>
                     </li>
@@ -241,16 +241,95 @@
     <script>
         window.addEventListener('DOMContentLoaded', event => {
             var navbarCollapsible = document.body.querySelector('#mainNav');
+            var navbarResponsive = document.body.querySelector('#navbarResponsive');
             if (!navbarCollapsible) return;
+            var navThemes = ['nav-theme-hero', 'nav-theme-dark', 'nav-theme-light', 'nav-theme-accent'];
+
+            var resolveNavTheme = function (element) {
+                var current = element;
+                while (current && current !== document.body) {
+                    if (current.dataset && current.dataset.navTheme) {
+                        return current.dataset.navTheme;
+                    }
+                    if (current.classList) {
+                        if (current.classList.contains('bg-primary')) return 'accent';
+                        if (current.classList.contains('bg-light') || current.classList.contains('bg-white')) return 'light';
+                    }
+
+                    var bg = window.getComputedStyle(current).backgroundColor || '';
+                    var match = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+                    if (match) {
+                        var r = parseInt(match[1], 10);
+                        var g = parseInt(match[2], 10);
+                        var b = parseInt(match[3], 10);
+                        var luminance = (0.299 * r) + (0.587 * g) + (0.114 * b);
+                        if (luminance > 225) return 'light';
+                        if (r > 200 && g > 120 && b < 100) return 'accent';
+                        if (luminance < 170) return 'dark';
+                    }
+
+                    current = current.parentElement;
+                }
+                return 'hero';
+            };
+
+            var applyNavTheme = function (theme) {
+                navThemes.forEach(function (themeClass) {
+                    navbarCollapsible.classList.remove(themeClass);
+                });
+                navbarCollapsible.classList.add('nav-theme-' + theme);
+            };
+
             var navbarShrink = function () {
                 if (window.scrollY === 0) {
                     navbarCollapsible.classList.remove('navbar-shrink')
                 } else {
                     navbarCollapsible.classList.add('navbar-shrink')
                 }
+
+                var sampleX = Math.min(window.innerWidth - 8, Math.max(8, Math.floor(window.innerWidth / 2)));
+                var sampleY = Math.min(window.innerHeight - 8, Math.max(8, Math.ceil(navbarCollapsible.offsetHeight + 16)));
+                var sampledElement = document.elementFromPoint(sampleX, sampleY);
+                applyNavTheme(resolveNavTheme(sampledElement));
             };
+
+            var closeMobileMenuOnScroll = function () {
+                if (!navbarResponsive) return;
+                if (window.innerWidth >= 992) return;
+                if (!navbarResponsive.classList.contains('show')) return;
+                var collapseInstance = bootstrap.Collapse.getOrCreateInstance(navbarResponsive, { toggle: false });
+                collapseInstance.hide();
+            };
+
             navbarShrink();
-            document.addEventListener('scroll', navbarShrink);
+            document.addEventListener('scroll', function () {
+                navbarShrink();
+                closeMobileMenuOnScroll();
+            });
+        });
+    </script>
+    <script>
+        window.addEventListener('DOMContentLoaded', function () {
+            const embeds = document.querySelectorAll('.fb-responsive-embed');
+            if (!embeds.length) return;
+
+            const applyResponsiveFacebookWidth = () => {
+                embeds.forEach((embed) => {
+                    const wrapper = embed.closest('.fb-page-wrapper') || embed.parentElement;
+                    if (!wrapper) return;
+
+                    const width = Math.max(280, Math.min(500, Math.floor(wrapper.clientWidth || 500)));
+                    const baseSrc = embed.dataset.baseSrc || embed.src;
+                    const nextSrc = baseSrc.replace(/([?&]width=)\d+/i, `$1${width}`);
+
+                    if (embed.src !== nextSrc) {
+                        embed.src = nextSrc;
+                    }
+                });
+            };
+
+            applyResponsiveFacebookWidth();
+            window.addEventListener('resize', applyResponsiveFacebookWidth);
         });
     </script>
     {% block scripts %}{% endblock %}

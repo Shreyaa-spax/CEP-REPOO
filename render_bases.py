@@ -1,9 +1,17 @@
 import os
 import io
+import base64
+from pathlib import Path
 from flask import Flask, render_template
 
 # Force generic template data to render clean base certificates
 app = Flask(__name__, template_folder='templates', static_folder='static')
+
+
+def image_data_uri(path):
+    data = Path(path).read_bytes()
+    encoded = base64.b64encode(data).decode('ascii')
+    return f"data:image/png;base64,{encoded}"
 
 def render_bases():
     from playwright.sync_api import sync_playwright
@@ -30,7 +38,9 @@ def render_bases():
         'booking': type('obj', (object,), {
             'contact_email': '',
             'preferred_date': type('obj', (object,), {'strftime': lambda x: ''})()
-        })
+        }),
+        'stamp_src': image_data_uri('static/img/stamp.png'),
+        'director_sign_src': image_data_uri('static/img/director_sign.png'),
     }
     
     with app.app_context():
@@ -41,7 +51,8 @@ def render_bases():
             
             for tmpl, out_name in templates.items():
                 print(f"Rendering {tmpl}...")
-                html_string = render_template(tmpl, **context)
+                with app.test_request_context('/'):
+                    html_string = render_template(tmpl, **context)
                 
                 page = browser.new_page()
                 page.set_content(html_string, wait_until="networkidle")
