@@ -108,10 +108,6 @@
             left: 0;
             right: 0;
             bottom: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-start;
             padding: 36px 80px 36px;
             text-align: center;
             z-index: 2;
@@ -125,6 +121,7 @@
             text-transform: uppercase;
             margin-top: 130px;
             margin-bottom: 16px;
+            display: block;
         }
         
         .cert-title {
@@ -133,6 +130,7 @@
             color: #1a3010;
             line-height: 1.15;
             margin-bottom: 4px;
+            display: block;
         }
         
         .cert-tagline {
@@ -142,25 +140,29 @@
             color: #5a8a40;
             letter-spacing: 2px;
             margin-bottom: 20px;
+            display: block;
         }
         
         .leaf-divider {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 20px;
+            display: inline-block;
+            margin: 0 auto 20px auto;
         }
         
         .leaf-line {
+            display: inline-block;
             width: 70px;
             height: 1px;
             background: #5a8a40;
             opacity: 0.6;
+            vertical-align: middle;
         }
         
         .leaf-icon {
+            display: inline-block;
             color: #5a8a40;
             font-size: 16px;
+            margin: 0 10px;
+            vertical-align: middle;
         }
         
         .this-certifies {
@@ -170,21 +172,24 @@
             color: #6a7a60;
             letter-spacing: 1.5px;
             margin-bottom: 10px;
+            display: block;
         }
         
         .sponsor-name {
             font-family: 'GFS Didot', serif;
             font-size: 50px;
             color: #1a3010;
-            line-height: 1.05;
-            margin-bottom: 8px;
+            line-height: 1.2;
+            margin-bottom: 10px;
+            display: block;
         }
         
         .name-underline {
             width: 280px;
             height: 2px;
             background: linear-gradient(90deg, transparent, #5a8a40 20%, #8ac060 50%, #5a8a40 80%, transparent);
-            margin: 0 auto 18px;
+            margin: 0 auto 18px auto;
+            display: block;
         }
         
         .has-chosen {
@@ -194,6 +199,7 @@
             color: #4a6a38;
             margin-bottom: 16px;
             letter-spacing: 1px;
+            display: block;
         }
         /* Animal card */
         
@@ -201,9 +207,11 @@
             background: linear-gradient(135deg, #1a3010, #2a5020);
             border-radius: 4px;
             padding: 20px 50px;
-            margin-bottom: 18px;
+            margin: 0 auto 18px auto;
             position: relative;
             overflow: hidden;
+            display: inline-block;
+            min-width: 300px;
         }
         
         .animal-card::before {
@@ -218,11 +226,12 @@
         
         .animal-card-label {
             font-family: 'Cinzel', serif;
-            font-size: 8px;
+            font-size: 10px;
             letter-spacing: 3px;
             color: #8ac060;
             text-transform: uppercase;
-            margin-bottom: 6px;
+            margin-bottom: 10px;
+            display: block;
         }
         
         .animal-name {
@@ -230,6 +239,8 @@
             font-size: 30px;
             color: #ffffff;
             font-style: italic;
+            display: block;
+            line-height: 1.2;
         }
         
         .body-text {
@@ -238,33 +249,37 @@
             color: #2a3a25;
             line-height: 1.9;
             max-width: 460px;
-            margin-bottom: 18px;
+            margin: 0 auto 18px auto;
+            display: block;
         }
         /* Date ribbon */
         
         .date-ribbon {
-            display: inline-flex;
-            align-items: center;
-            gap: 12px;
+            display: inline-block;
             border-top: 1px solid rgba(90, 138, 64, 0.4);
             border-bottom: 1px solid rgba(90, 138, 64, 0.4);
-            padding: 8px 24px;
-            margin-bottom: 24px;
+            padding: 10px 24px;
+            margin: 0 auto 24px auto;
         }
         
         .date-label {
             font-family: 'Cinzel', serif;
-            font-size: 8px;
+            font-size: 10px;
             letter-spacing: 2px;
             color: #5a8a40;
             text-transform: uppercase;
+            display: inline-block;
+            margin-right: 12px;
+            vertical-align: middle;
         }
         
         .date-value {
             font-family: 'Crimson Pro', serif;
-            font-size: 15px;
+            font-size: 16px;
             color: #1a3010;
             font-style: italic;
+            display: inline-block;
+            vertical-align: middle;
         }
         /* Signature area */
         
@@ -387,7 +402,7 @@
 
             <div class="date-ribbon">
                 <span class="date-label">Sponsorship began</span>
-                <span class="date-value">{{ sponsorship_start_date }}</span>
+                <span class="date-value">{{ start_date }}</span>
             </div>
 
             <div class="sig-row">

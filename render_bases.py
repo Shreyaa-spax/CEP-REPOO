@@ -23,18 +23,19 @@ def render_bases():
         'certificate_trip_visit.html': 'certificate_trip_visit_base.pdf'
     }
     
-    # Generic blank data so no text is generated in the dynamic spots
+    # Generic blank data so no text is generated in the dynamic spots, but height is preserved
+    space = "\xa0"
     context = {
-        'donor_name': '',
-        'amount': '',
-        'donation_date': '',
-        'certificate_id': '',
-        'campaign_name': '',
-        'sponsor_name': '',
-        'animal_name': '',
-        'start_date': '',
-        'visitor_name': '',
-        'visit_date': '',
+        'donor_name': space,
+        'amount': space,
+        'donation_date': space,
+        'certificate_id': space,
+        'campaign_name': space,
+        'sponsor_name': space,
+        'animal_name': space,
+        'start_date': space,
+        'visitor_name': space,
+        'visit_date': space,
         'booking': type('obj', (object,), {
             'contact_email': '',
             'preferred_date': type('obj', (object,), {'strftime': lambda x: ''})()

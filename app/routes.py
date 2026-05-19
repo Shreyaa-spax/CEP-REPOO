@@ -879,7 +879,7 @@ def verify_donation(donation_id):
             flash(f"Donation #{donation.id} successfully approved.", "success")
             
         from app.email_sender import send_email
-        from app.utils import generate_certificate_pdf
+        from app.utils import generate_certificate_pdf, generate_receipt_pdf
         
         subject = "Thank You! Your Donation Has Been Verified"
         campaign_name = donation.campaign.title if donation.campaign else 'General Fund'
@@ -902,8 +902,27 @@ def verify_donation(donation_id):
             pdf_bytes = generate_certificate_pdf('certificate_campaign', context)
         else:
             pdf_bytes = generate_certificate_pdf('certificate_general', context)
-            
-        send_email(donation.donor_email, subject, text_body, attachment_data=pdf_bytes, attachment_name=attachment_name)
+
+        receipt_context = {
+            'receipt_type': 'Donation',
+            'receipt_id': f'DON-{donation.id:06d}',
+            'name': donation.donor_name,
+            'email': donation.donor_email,
+            'amount': f'{donation.amount:,.2f}',
+            'target': campaign_name,
+            'method': donation.payment_method or 'N/A',
+            'reference': donation.payment_reference or 'N/A',
+            'date': payment_date,
+        }
+        receipt_pdf = generate_receipt_pdf(receipt_context)
+
+        attachments = []
+        if pdf_bytes:
+            attachments.append({'data': pdf_bytes, 'name': attachment_name})
+        if receipt_pdf:
+            attachments.append({'data': receipt_pdf, 'name': f"Receipt_DON_{donation.id}.pdf"})
+
+        send_email(donation.donor_email, subject, text_body, attachments=attachments)
     elif action == 'reject':
         donation.payment_status = 'failed'
         # Revert campaign total if needed (not needed since total_raised uses property)
@@ -930,7 +949,7 @@ def verify_sponsorship(adoption_id):
         flash(f"Sponsorship payment for {animal.name if animal else 'animal'} approved. Adoption activated!", "success")
 
         from app.email_sender import send_email
-        from app.utils import generate_certificate_pdf
+        from app.utils import generate_certificate_pdf, generate_receipt_pdf
 
         if adoption.sponsor:
             subject = f"Thank You! Your Virtual Sponsorship for {animal.name} is Active"
@@ -950,7 +969,29 @@ def verify_sponsorship(adoption_id):
             }
             pdf_bytes = generate_certificate_pdf('certificate_virtual_adoption', context)
             attachment_name = f"{animal.name}_Adoption_Certificate.pdf"
-            send_email(adoption.sponsor.email, subject, text_body, attachment_data=pdf_bytes, attachment_name=attachment_name)
+
+            receipt_context = {
+                'receipt_type': 'Virtual Adoption',
+                'receipt_id': f'ADO-{adoption.id:06d}',
+                'name': adoption.sponsor.name,
+                'email': adoption.sponsor.email,
+                'amount': f'{adoption.amount:,.2f}',
+                'target': f'Sponsoring {animal.name}',
+                'animal_name': animal.name,
+                'animal_id': animal.id,
+                'method': adoption.payment_method or 'N/A',
+                'reference': adoption.payment_reference or 'N/A',
+                'date': payment_date,
+            }
+            receipt_pdf = generate_receipt_pdf(receipt_context)
+
+            attachments = []
+            if pdf_bytes:
+                attachments.append({'data': pdf_bytes, 'name': attachment_name})
+            if receipt_pdf:
+                attachments.append({'data': receipt_pdf, 'name': f"Receipt_ADO_{adoption.id}.pdf"})
+
+            send_email(adoption.sponsor.email, subject, text_body, attachments=attachments)
 
     elif action == 'reject':
         adoption.payment_status = 'failed'
@@ -1016,6 +1057,8 @@ def download_adoption_receipt(adoption_id):
         'email': sponsor_email,
         'amount': f'{adoption.amount:,.2f}',
         'target': f'Sponsoring {animal_name}',
+        'animal_name': animal_name,
+        'animal_id': adoption.animal.id if adoption.animal else None,
         'method': adoption.payment_method or 'N/A',
         'reference': adoption.payment_reference or 'N/A',
         'date': payment_date,

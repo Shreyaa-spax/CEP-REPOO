@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SSO - Receipt</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #ffffff;
+    font-family: 'Source Sans 3', Arial, sans-serif;
+    font-size: 13px;
+    color: #000;
+    padding: 24px;
+  }
+
+  .receipt {
+    background: #fff;
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 36px 44px 40px;
+    border: 1px solid #aaa;
+  }
+
+  .letterhead {
+    text-align: center;
+    border-bottom: 2px solid #000;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+  }
+
+  .lh-name {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .lh-reg     { font-size: 11px; color: #444; margin-top: 3px; }
+  .lh-address { font-size: 11px; color: #555; margin-top: 2px; }
+  .lh-contact { font-size: 11px; color: #555; margin-top: 2px; }
+
+  .title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+    gap: 12px;
+  }
+
+  .doc-heading {
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .meta-block { text-align: right; font-size: 12px; line-height: 1.9; }
+  .meta-block .meta-row { display: flex; justify-content: flex-end; gap: 8px; }
+  .meta-block .ml { color: #555; }
+  .meta-block .mv { font-weight: 600; }
+
+  .info-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .info-table tr td {
+    padding: 7px 10px;
+    font-size: 12.5px;
+    border: 1px solid #bbb;
+    vertical-align: top;
+  }
+
+  .info-table tr td:first-child {
+    width: 38%;
+    color: #333;
+    font-weight: 600;
+    background: #f9f9f9;
+  }
+
+  .info-table .amount-label {
+    font-size: 13px;
+    font-weight: 600;
+    background: #f0f0f0;
+    border-top: 2px solid #000;
+  }
+
+  .info-table .amount-td {
+    font-size: 15px;
+    font-weight: 600;
+    border-top: 2px solid #000;
+  }
+
+  .info-table .words-td {
+    font-style: italic;
+    font-size: 12px;
+    color: #222;
+  }
+
+  .declaration {
+    margin-top: 20px;
+    font-size: 12px;
+    line-height: 1.8;
+    color: #222;
+    text-align: justify;
+  }
+
+  .sig-section {
+    margin-top: 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+
+  .sig-left { font-size: 12px; line-height: 1.7; color: #333; }
+
+  .sig-right { text-align: center; font-size: 12px; }
+  .sig-image {
+    display: block;
+    width: 170px;
+    max-height: 56px;
+    object-fit: contain;
+    margin: 0 auto 6px;
+  }
+
+  .sig-line  { width: 180px; border-bottom: 1px solid #000; margin-bottom: 5px; height: 0; }
+  .sig-right .sig-name { font-weight: 600; font-size: 13px; }
+  .sig-right .sig-role { color: #555; font-size: 11px; }
+
+  .footer-note {
+    margin-top: 20px;
+    border-top: 1px solid #ccc;
+    padding-top: 10px;
+    font-size: 10.5px;
+    color: #777;
+    text-align: center;
+    line-height: 1.7;
+  }
+</style>
+</head>
+<body>
+
+<div class="receipt">
+
+  <div class="letterhead">
+    <div class="lh-name">Save Speechless Organization</div>
+    <div class="lh-reg">Registered Non-Profit Organisation | 80G / 12A Certified</div>
+    <div class="lh-address">Swami Colony, Nagpur, Maharashtra - 440013</div>
+    <div class="lh-contact">Email: savespeechlessorg@gmail.com | Ph: +91 98765 43210</div>
+  </div>
+
+  <div class="title-row">
+    <div class="doc-heading">{{ receipt_title }}</div>
+    <div class="meta-block">
+      <div class="meta-row"><span class="ml">Receipt No. :</span><span class="mv">{{ receipt_id }}</span></div>
+      <div class="meta-row"><span class="ml">Date :</span><span class="mv">{{ date }}</span></div>
+    </div>
+  </div>
+
+  <table class="info-table">
+    <tr>
+      <td>Donor Name</td>
+      <td>{{ name }}</td>
+    </tr>
+    {% if animal_value %}
+    <tr>
+      <td>{{ animal_label }}</td>
+      <td>{{ animal_value }}</td>
+    </tr>
+    {% endif %}
+    <tr>
+      <td>{{ detail_label }}</td>
+      <td>{{ target }}</td>
+    </tr>
+    <tr>
+      <td>Payment Method</td>
+      <td>{{ method }}</td>
+    </tr>
+    <tr>
+      <td>Transaction Ref. No.</td>
+      <td>{{ reference }}</td>
+    </tr>
+    <tr>
+      <td>80G / 12A Ref. No.</td>
+      <td>{{ tax_reference }}</td>
+    </tr>
+    <tr>
+      <td class="amount-label">Total Amount Received</td>
+      <td class="amount-td">{{ amount_display }}</td>
+    </tr>
+    <tr>
+      <td>Amount in Words</td>
+      <td class="words-td">{{ amount_in_words }} Only</td>
+    </tr>
+  </table>
+
+  <div class="declaration">
+    This is to certify that Save Speechless Organization has received the above-mentioned amount as a
+    voluntary {{ declaration_word }} from the donor named herein. This receipt is issued for the purpose of
+    claiming tax exemption under Section 80G of the Income Tax Act, 1961, subject to the conditions
+    prescribed therein.
+  </div>
+
+  <div class="sig-section">
+    <div class="sig-left">
+      <div><strong>For Save Speechless Organization</strong></div>
+      <div style="margin-top:4px; color:#555;">This is a computer-generated receipt.</div>
+    </div>
+    <div class="sig-right">
+      {% if signature_src %}
+      <img class="sig-image" src="{{ signature_src }}" alt="Smita Mire signature">
+      {% endif %}
+      <div class="sig-line"></div>
+      <div class="sig-name">Smita Mire</div>
+      <div class="sig-role">Founder &amp; Authorised Signatory</div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Donations to Save Speechless Organization are eligible for tax deduction under Section 80G of the Income Tax Act, 1961.<br>
+    Please retain this receipt for your records.
+  </div>
+
+</div>
+
+</body>
+</html>

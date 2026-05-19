@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,16 +13,16 @@
             margin: 0;
             padding: 0;
         }
-        
+
         body {
             background: #0d1a2e;
             display: flex;
             align-items: center;
             justify-content: center;
             min-height: 100vh;
-            font-family: 'Playfair Display', serif;
+            font-family: "Playfair Display", serif;
         }
-        
+
         .cert {
             width: 700px;
             height: 1000px;
@@ -31,8 +30,7 @@
             overflow: hidden;
             background: #f0f4f8;
         }
-        /* Deep navy header panel */
-        
+
         .header-panel {
             position: absolute;
             top: 0;
@@ -41,8 +39,7 @@
             height: 230px;
             background: linear-gradient(135deg, #0d1a2e 0%, #1a3050 60%, #0f2540 100%);
         }
-        /* Gold accent stripe */
-        
+
         .gold-stripe {
             position: absolute;
             top: 225px;
@@ -51,8 +48,7 @@
             height: 10px;
             background: linear-gradient(90deg, #c8972e, #f0c040, #c8972e, #f0c040, #c8972e);
         }
-        /* Footer panel */
-        
+
         .footer-panel {
             position: absolute;
             bottom: 0;
@@ -61,7 +57,7 @@
             height: 120px;
             background: linear-gradient(135deg, #0d1a2e, #1a3050);
         }
-        
+
         .footer-gold {
             position: absolute;
             bottom: 115px;
@@ -70,241 +66,233 @@
             height: 5px;
             background: linear-gradient(90deg, #c8972e, #f0c040, #c8972e);
         }
-        /* Side accents */
-        
-        .side-left {
-            position: absolute;
-            left: 0;
-            top: 235px;
-            bottom: 120px;
-            width: 8px;
-            background: linear-gradient(180deg, #c8972e, #f0c040 50%, #c8972e);
-        }
-        
+
+        .side-left,
         .side-right {
             position: absolute;
-            right: 0;
             top: 235px;
             bottom: 120px;
             width: 8px;
             background: linear-gradient(180deg, #c8972e, #f0c040 50%, #c8972e);
         }
-        /* Header content */
-        
+
+        .side-left {
+            left: 0;
+        }
+
+        .side-right {
+            right: 0;
+        }
+
         .header-content {
             position: absolute;
             top: 0;
             left: 0;
             right: 0;
             height: 230px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 20px 60px;
+            padding: 40px 60px 0;
+            text-align: center;
             z-index: 2;
         }
-        
+
         .header-pattern {
             position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
+            inset: 0;
             background-image: radial-gradient(circle, rgba(200, 151, 46, 0.15) 1px, transparent 1px);
             background-size: 20px 20px;
         }
-        
+
         .org-tag {
-            font-family: 'Libre Baskerville', serif;
+            font-family: "Libre Baskerville", serif;
             font-size: 10px;
             letter-spacing: 4px;
             color: #f0c040;
             text-transform: uppercase;
             margin-bottom: 12px;
+            display: block;
         }
-        
+
         .header-title {
-            font-family: 'Cinzel Decorative', serif;
+            font-family: "Cinzel Decorative", serif;
             font-size: 28px;
             color: #ffffff;
             text-align: center;
             line-height: 1.25;
             text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
             margin-bottom: 10px;
+            display: block;
         }
-        
+
         .header-subtitle {
-            font-family: 'Playfair Display', serif;
+            font-family: "Playfair Display", serif;
             font-style: italic;
             font-size: 14px;
             color: #c8972e;
             letter-spacing: 2px;
+            display: block;
         }
-        /* Stars row */
-        
+
         .stars-row {
-            display: flex;
-            gap: 8px;
-            margin-top: 10px;
+            display: inline-block;
+            margin: 10px auto 0;
         }
-        
+
         .star {
             color: #f0c040;
             font-size: 12px;
+            display: inline-block;
+            margin: 0 4px;
         }
-        /* Body content */
-        
+
         .body-content {
             position: absolute;
             top: 240px;
             left: 20px;
             right: 20px;
             bottom: 125px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 30px 55px;
+            padding: 30px 55px 0;
             text-align: center;
         }
-        
+
         .presented-label {
-            font-family: 'Libre Baskerville', serif;
+            font-family: "Libre Baskerville", serif;
             font-style: italic;
             font-size: 13px;
             color: #5a6a7a;
             letter-spacing: 1.5px;
             margin-bottom: 14px;
+            display: block;
         }
-        
+
         .recipient-name {
-            font-family: 'Playfair Display', serif;
+            font-family: "Playfair Display", serif;
             font-size: 48px;
             font-weight: 700;
             color: #0d1a2e;
             line-height: 1.1;
             margin-bottom: 6px;
+            display: block;
         }
-        
+
         .name-rule {
             width: 300px;
             height: 2px;
             background: linear-gradient(90deg, transparent, #c8972e 25%, #f0c040 50%, #c8972e 75%, transparent);
             margin: 0 auto 22px;
+            display: block;
         }
-        
+
         .body-para {
-            font-family: 'Libre Baskerville', serif;
+            font-family: "Libre Baskerville", serif;
             font-size: 14px;
             line-height: 1.9;
             color: #2a3a4a;
-            margin-bottom: 22px;
+            margin: 0 auto 22px;
             max-width: 460px;
+            display: block;
         }
-        /* Campaign badge */
-        
+
         .campaign-badge {
             border: 2px solid #1a3050;
             padding: 14px 40px;
-            margin-bottom: 20px;
+            margin: 0 auto 20px;
             background: linear-gradient(135deg, #0d1a2e, #1a3050);
             position: relative;
+            display: inline-block;
         }
-        
+
         .campaign-badge::before,
         .campaign-badge::after {
-            content: '◆';
+            content: "◆";
             position: absolute;
             top: 50%;
             transform: translateY(-50%);
             color: #f0c040;
             font-size: 10px;
         }
-        
+
         .campaign-badge::before {
             left: 12px;
         }
-        
+
         .campaign-badge::after {
             right: 12px;
         }
-        
+
         .badge-label {
-            font-family: 'Libre Baskerville', serif;
+            font-family: "Libre Baskerville", serif;
             font-size: 9px;
             letter-spacing: 3px;
             color: #c8972e;
             text-transform: uppercase;
             margin-bottom: 4px;
         }
-        
+
         .badge-value {
-            font-family: 'Playfair Display', serif;
+            font-family: "Playfair Display", serif;
             font-size: 22px;
             font-weight: 700;
             color: #ffffff;
             font-style: italic;
         }
-        /* Stats row */
-        
+
         .stats-row {
-            display: flex;
-            gap: 0;
-            margin-bottom: 22px;
+            display: table;
+            width: 100%;
+            margin: 0 auto 22px;
             border: 1px solid #c8d8e8;
+            border-collapse: collapse;
         }
-        
+
         .stat-cell {
-            flex: 1;
+            display: table-cell;
             padding: 12px 20px;
             text-align: center;
             border-right: 1px solid #c8d8e8;
+            vertical-align: middle;
         }
-        
+
         .stat-cell:last-child {
             border-right: none;
         }
-        
+
         .stat-label {
-            font-family: 'Libre Baskerville', serif;
+            font-family: "Libre Baskerville", serif;
             font-size: 8px;
             letter-spacing: 2px;
             color: #8a9aaa;
             text-transform: uppercase;
             margin-bottom: 4px;
         }
-        
+
         .stat-value {
-            font-family: 'Playfair Display', serif;
+            font-family: "Playfair Display", serif;
             font-size: 20px;
             font-weight: 700;
             color: #0d1a2e;
         }
-        /* Signatures */
-        
+
         .sig-area {
-            display: flex;
-            justify-content: space-between;
+            display: table;
             width: 100%;
-            padding: 0 20px;
-            margin-top: 8px;
+            margin: 8px auto 0;
         }
-        
+
         .sig-block {
+            display: table-cell;
             text-align: center;
+            width: 50%;
+            vertical-align: bottom;
         }
 
         .sig-art {
             height: 78px;
-            display: flex;
-            align-items: flex-end;
-            justify-content: center;
+            display: block;
             margin: 0 auto -10px;
         }
 
         .sig-art img {
-            display: block;
+            display: inline-block;
             max-width: 180px;
             max-height: 70px;
             object-fit: contain;
@@ -315,63 +303,60 @@
             max-height: 98px;
             opacity: 0.92;
         }
-        
+
         .sig-rule {
             width: 120px;
             height: 1px;
             background: #0d1a2e;
-            margin: 0 auto 5px;
+            margin: 0 auto 6px;
         }
-        
+
         .sig-name {
-            font-family: 'Playfair Display', serif;
+            font-family: "Libre Baskerville", serif;
             font-style: italic;
-            font-size: 12px;
-            color: #0d1a2e;
+            font-size: 16px;
+            color: #1a3050;
+            margin-bottom: 2px;
         }
-        
+
         .sig-title {
-            font-family: 'Libre Baskerville', serif;
-            font-size: 8px;
-            letter-spacing: 1.5px;
+            font-family: "Libre Baskerville", serif;
+            font-size: 10px;
+            letter-spacing: 1px;
             color: #5a6a7a;
             text-transform: uppercase;
         }
-        /* Footer content */
-        
+
         .footer-content {
             position: absolute;
             bottom: 0;
             left: 0;
             right: 0;
             height: 120px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 50px;
+            padding: 30px 50px 0;
+            color: #d8e4f0;
+            text-align: center;
             z-index: 2;
         }
-        
+
         .footer-text {
-            font-family: 'Libre Baskerville', serif;
+            font-family: "Libre Baskerville", serif;
+            font-size: 12px;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .cert-id {
+            font-family: "Libre Baskerville", serif;
             font-size: 9px;
             letter-spacing: 2px;
-            color: #c8972e;
+            color: #9bb0c6;
             text-transform: uppercase;
-        }
-        
-        .cert-id {
-            font-family: 'Libre Baskerville', serif;
-            font-size: 9px;
-            letter-spacing: 1px;
-            color: rgba(200, 151, 46, 0.7);
         }
     </style>
 </head>
-
 <body>
     <div class="cert">
-        <!-- Structural panels -->
         <div class="header-panel">
             <div class="header-pattern"></div>
         </div>
@@ -381,7 +366,6 @@
         <div class="side-left"></div>
         <div class="side-right"></div>
 
-        <!-- Header -->
         <div class="header-content">
             <div class="org-tag">SSO · Save Speechless Organization</div>
             <div class="header-title">Certificate of<br>Distinguished Support</div>
@@ -393,10 +377,9 @@
             </div>
         </div>
 
-        <!-- Body -->
         <div class="body-content">
             <div class="presented-label">This certificate is presented with gratitude to</div>
-            <div class="recipient-name"> ‎ </div>
+            <div class="recipient-name">{{ donor_name }}</div>
             <div class="name-rule"></div>
 
             <p class="body-para">
@@ -405,17 +388,17 @@
 
             <div class="campaign-badge">
                 <div class="badge-label">In Support of Campaign</div>
-                <div class="badge-value">‎ </div>
+                <div class="badge-value">{{ campaign_name }}</div>
             </div>
 
             <div class="stats-row">
                 <div class="stat-cell">
                     <div class="stat-label">Amount</div>
-                    <div class="stat-value">₹ ‎ </div>
+                    <div class="stat-value">₹ {{ amount }}</div>
                 </div>
                 <div class="stat-cell">
                     <div class="stat-label">Date</div>
-                    <div class="stat-value" style="font-size:15px">‎ </div>
+                    <div class="stat-value" style="font-size:15px">{{ donation_date }}</div>
                 </div>
                 <div class="stat-cell">
                     <div class="stat-label">Status</div>
@@ -443,12 +426,10 @@
             </div>
         </div>
 
-        <!-- Footer -->
         <div class="footer-content">
             <div class="footer-text">SSO NGO — Making a Difference</div>
-            <div class="cert-id">Cert. ID: ‎ </div>
+            <div class="cert-id">Cert. ID: {{ certificate_id }}</div>
         </div>
     </div>
 </body>
-
 </html>

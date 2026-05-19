@@ -23,6 +23,31 @@
             font-family: 'Cormorant Garamond', serif;
         }
         
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=IM+Fell+English:ital@0;1&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            background: #1a1208;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: 'Cormorant Garamond', serif;
+        }
+        
         .cert-wrapper {
             width: 700px;
             height: 1000px;
@@ -35,11 +60,8 @@
             background: linear-gradient(160deg, #fdf6e3 0%, #f5e6c8 40%, #ede0b8 100%);
             position: relative;
             overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
             padding: 60px 70px;
+            text-align: center;
         }
         /* Corner ornaments */
         
@@ -98,16 +120,17 @@
             top: 38px;
             left: 50%;
             transform: translateX(-50%);
-            display: flex;
-            align-items: center;
-            gap: 10px;
+            display: inline-block;
             white-space: nowrap;
         }
         
         .line-deco {
+            display: inline-block;
             width: 120px;
             height: 1px;
             background: linear-gradient(90deg, transparent, #b8914a);
+            vertical-align: middle;
+            margin: 0 5px;
         }
         
         .line-deco.rev {
@@ -115,11 +138,13 @@
         }
         
         .diamond {
+            display: inline-block;
             width: 8px;
             height: 8px;
             background: #b8914a;
             transform: rotate(45deg);
-            flex-shrink: 0;
+            vertical-align: middle;
+            margin: 0 5px;
         }
         /* Watermark */
         
@@ -140,12 +165,7 @@
         /* Seal */
         
         .seal {
-            position: absolute;
-            bottom: 80px;
-            right: 80px;
-            width: 90px;
-            height: 90px;
-            opacity: 0.85;
+            display: none;
         }
         /* Content */
         
@@ -154,6 +174,7 @@
             z-index: 2;
             text-align: center;
             width: 100%;
+            padding-top: 120px;
         }
         
         .org-name {
@@ -163,6 +184,7 @@
             color: #8a6020;
             text-transform: uppercase;
             margin-bottom: 8px;
+            display: block;
         }
         
         .cert-title {
@@ -172,6 +194,7 @@
             line-height: 1.1;
             margin-bottom: 6px;
             text-shadow: 1px 1px 0 rgba(184, 145, 74, 0.3);
+            display: block;
         }
         
         .cert-subtitle {
@@ -181,25 +204,28 @@
             color: #7a5520;
             letter-spacing: 2px;
             margin-bottom: 28px;
+            display: block;
         }
         
         .divider {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
-            margin-bottom: 28px;
+            display: inline-block;
+            margin: 0 auto 28px auto;
         }
         
         .div-line {
+            display: inline-block;
             width: 80px;
             height: 1px;
             background: #b8914a;
+            vertical-align: middle;
         }
         
         .div-icon {
+            display: inline-block;
             color: #b8914a;
             font-size: 18px;
+            vertical-align: middle;
+            margin: 0 12px;
         }
         
         .presented-to {
@@ -209,21 +235,31 @@
             color: #8a6020;
             letter-spacing: 1.5px;
             margin-bottom: 10px;
+            display: block;
         }
         
         .recipient-name {
+            font-size: 0;
+            line-height: 0;
+            margin-bottom: 0;
+            display: block;
+        }
+
+        .recipient-name-dynamic {
             font-family: 'IM Fell English', serif;
             font-size: 52px;
             color: #2c1a04;
             margin-bottom: 8px;
             line-height: 1.1;
+            display: block;
         }
         
         .underline-deco {
             width: 260px;
             height: 2px;
             background: linear-gradient(90deg, transparent, #b8914a 30%, #d4aa6a 50%, #b8914a 70%, transparent);
-            margin: 0 auto 28px;
+            margin: 0 auto 28px auto;
+            display: block;
         }
         
         .body-text {
@@ -232,7 +268,8 @@
             color: #4a3010;
             line-height: 1.8;
             max-width: 460px;
-            margin: 0 auto 22px;
+            margin: 0 auto 22px auto;
+            display: block;
         }
         
         .body-text strong {
@@ -245,7 +282,7 @@
             display: inline-block;
             border: 1px solid #b8914a;
             padding: 10px 36px;
-            margin-bottom: 28px;
+            margin: 0 auto 28px auto;
             background: rgba(184, 145, 74, 0.08);
         }
         
@@ -255,49 +292,65 @@
             letter-spacing: 3px;
             color: #8a6020;
             margin-bottom: 4px;
+            display: block;
         }
         
         .amount-value {
+            font-size: 0;
+            line-height: 0;
+            display: block;
+        }
+
+        .amount-value-dynamic {
             font-family: 'IM Fell English', serif;
             font-size: 34px;
             color: #2c1a04;
+            display: block;
         }
         
         .date-line {
+            font-size: 0;
+            line-height: 0;
+            margin-bottom: 0;
+            display: block;
+        }
+
+        .date-line-dynamic {
             font-family: 'Cormorant Garamond', serif;
             font-style: italic;
             font-size: 14px;
             color: #8a6020;
             margin-bottom: 36px;
             letter-spacing: 1px;
+            display: block;
         }
         
         .sig-row {
-            display: flex;
-            justify-content: space-around;
+            display: table;
             width: 100%;
-            margin-top: 10px;
+            margin: 10px auto 0 auto;
         }
         
         .sig-block {
+            display: table-cell;
             text-align: center;
+            width: 50%;
+            vertical-align: bottom;
         }
-
+        
         .sig-art {
             height: 68px;
-            display: flex;
-            align-items: flex-end;
-            justify-content: center;
-            margin: 0 auto -6px;
-        }
-
-        .sig-art img {
             display: block;
+            margin: 0 auto 6px auto;
+        }
+        
+        .sig-art img {
+            display: inline-block;
             max-width: 170px;
             max-height: 64px;
             object-fit: contain;
         }
-
+        
         .sig-art.stamp img {
             max-width: 88px;
             max-height: 88px;
@@ -427,6 +480,7 @@
                 </div>
 
                 <div class="presented-to">This certificate is proudly presented to</div>
+                <div class="recipient-name-dynamic">{{ donor_name }}</div>
                 <div class="recipient-name">‎ </div>
                 <div class="underline-deco"></div>
 
@@ -437,10 +491,13 @@
 
                 <div class="amount-box">
                     <div class="amount-label">Donation Amount</div>
+                    <div class="amount-value-dynamic">₹ {{ amount }}</div>
                     <div class="amount-value">₹ ‎ </div>
                 </div>
 
                 <div class="date-line">Donated on ‎ </div>
+
+                <div class="date-line-dynamic">Donated on {{ donation_date }}</div>
 
                 <div class="sig-row">
                     <div class="sig-block">

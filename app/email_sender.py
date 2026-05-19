@@ -12,7 +12,7 @@ def get_smtp_config():
     default_sender = os.environ.get('MAIL_DEFAULT_SENDER', username)
     return server, port, use_tls, username, password, default_sender
 
-def send_email(to_email, subject, text_body, html_body=None, attachment_data=None, attachment_name=None):
+def send_email(to_email, subject, text_body, html_body=None, attachment_data=None, attachment_name=None, attachments=None):
     """Sends an email using the EmailMessage API.
     Optionally attaches a file if attachment_data (bytes) and attachment_name are provided.
     """
@@ -38,9 +38,19 @@ def send_email(to_email, subject, text_body, html_body=None, attachment_data=Non
     if html_body:
         msg.add_alternative(html_body, subtype='html')
 
-    # Add attachment if provided (in-memory bytes)
+    # Add a single attachment if provided (backward compatible path)
     if attachment_data and attachment_name:
         msg.add_attachment(attachment_data, maintype='application', subtype='pdf', filename=attachment_name)
+
+    # Add multiple attachments when provided
+    if attachments:
+        for attachment in attachments:
+            data = attachment.get('data')
+            filename = attachment.get('name')
+            maintype = attachment.get('maintype', 'application')
+            subtype = attachment.get('subtype', 'pdf')
+            if data and filename:
+                msg.add_attachment(data, maintype=maintype, subtype=subtype, filename=filename)
 
     try:
         with smtplib.SMTP(server, port) as smtp:
