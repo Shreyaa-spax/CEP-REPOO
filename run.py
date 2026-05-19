@@ -69,10 +69,21 @@ def ensure_schema_sync():
     Create missing databases/tables and backfill missing columns for legacy schemas.
     This keeps local SQLite databases usable even as models evolve.
     """
-    db.create_all()
+    binds = [None]
+    if app.config.get('SQLALCHEMY_BINDS'):
+        binds.extend(app.config['SQLALCHEMY_BINDS'].keys())
+    
+    for bind in binds:
+        try:
+            db.create_all(bind_key=bind)
+        except Exception as e:
+            print(f"Skipping schema creation for bind_key={bind}: {e}")
+
     repairs = []
 
     for bind_key, metadata in iter_known_metadatas():
+        if bind_key not in db.engines:
+            continue
         engine = db.engines[bind_key]
         inspector = inspect(engine)
         existing_tables = set(inspector.get_table_names())
