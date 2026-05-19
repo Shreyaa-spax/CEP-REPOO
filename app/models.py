@@ -198,7 +198,7 @@ class Animal(db.Model):
     description = db.Column(db.Text, nullable=False)
     medical_history = db.Column(db.Text, nullable=True)
     monthly_cost = db.Column(db.Float, nullable=False)
-    image_file = db.Column(db.Integer, nullable=True)
+    image_file = db.Column(db.String(500), nullable=True)  # Cloudinary URL (prod) or numeric ID string (dev)
     location_found = db.Column(db.String(200), nullable=True)
     latitude = db.Column(db.Float, nullable=True)
     longitude = db.Column(db.Float, nullable=True)
