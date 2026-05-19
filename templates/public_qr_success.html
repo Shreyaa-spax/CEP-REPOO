@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animal Registered! — SSO NGO</title>
+    <meta name="description" content="Thank you! The animal has been successfully registered with SSO NGO.">
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+
+        body {
+            background: linear-gradient(135deg, #0f0c29 0%, #1a1a4e 50%, #24243e 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .success-card {
+            background: white;
+            border-radius: 28px;
+            padding: 48px 36px;
+            max-width: 460px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.3);
+            animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.85) translateY(20px); }
+            to   { opacity: 1; transform: none; }
+        }
+
+        .check-circle {
+            width: 96px;
+            height: 96px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 16px 40px rgba(16,185,129,0.4);
+            animation: bounceIn 0.6s 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+            margin-bottom: 24px;
+        }
+
+        @keyframes bounceIn {
+            from { opacity: 0; transform: scale(0.3); }
+            to   { opacity: 1; transform: scale(1); }
+        }
+
+        .check-circle i { color: white; font-size: 2.5rem; }
+
+        h1 { font-size: 1.8rem; font-weight: 800; color: #1e1b4b; margin-bottom: 8px; }
+        .subtitle { color: #6b7280; font-size: 0.95rem; line-height: 1.6; }
+
+        .animal-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+            border: 1px solid #c7d2fe;
+            border-radius: 50px;
+            padding: 10px 20px;
+            font-weight: 700;
+            color: #3730a3;
+            font-size: 1.05rem;
+            margin: 20px 0;
+        }
+
+        .info-list {
+            background: #f9fafb;
+            border-radius: 14px;
+            padding: 16px 20px;
+            text-align: left;
+            margin: 20px 0;
+        }
+
+        .info-list .item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 8px 0;
+            border-bottom: 1px solid #f3f4f6;
+            font-size: 0.88rem;
+            color: #374151;
+        }
+
+        .info-list .item:last-child { border-bottom: none; padding-bottom: 0; }
+        .info-list .item i { color: #6366f1; font-size: 0.95rem; margin-top: 2px; flex-shrink: 0; }
+
+        .btn-profile {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            padding: 14px 28px;
+            font-weight: 700;
+            font-size: 1rem;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 8px 24px rgba(99,102,241,0.4);
+            transition: transform 0.15s, box-shadow 0.15s;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .btn-profile:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(99,102,241,0.5);
+            color: white;
+        }
+
+        .btn-share {
+            background: #f3f4f6;
+            color: #374151;
+            border: none;
+            border-radius: 14px;
+            padding: 12px 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            width: 100%;
+            margin-top: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.15s;
+        }
+
+        .btn-share:hover { background: #e5e7eb; }
+
+        .ngo-footer {
+            margin-top: 28px;
+            font-size: 0.78rem;
+            color: #9ca3af;
+        }
+
+        .ngo-footer strong { color: #6366f1; }
+
+        @media (max-width: 480px) {
+            .success-card { padding: 36px 24px; }
+            h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="success-card">
+    <div class="check-circle">
+        <i class="fas fa-check"></i>
+    </div>
+
+    <h1>Animal Registered!</h1>
+    <p class="subtitle">This QR code has been permanently linked to the animal below. The SSO NGO team has been notified and will follow up.</p>
+
+    <div class="animal-chip">
+        <i class="fas fa-paw"></i>
+        {{ animal.name }}
+    </div>
+
+    <div class="info-list">
+        <div class="item">
+            <i class="fas fa-id-badge"></i>
+            <div><strong>Animal ID:</strong> #{{ animal.id }}</div>
+        </div>
+        {% if animal.location_found %}
+        <div class="item">
+            <i class="fas fa-map-pin"></i>
+            <div><strong>Location:</strong> {{ animal.location_found }}</div>
+        </div>
+        {% endif %}
+        {% if animal.finder_name %}
+        <div class="item">
+            <i class="fas fa-user"></i>
+            <div><strong>Reported by:</strong> {{ animal.finder_name }}</div>
+        </div>
+        {% endif %}
+        {% if animal.finder_locality %}
+        <div class="item">
+            <i class="fas fa-location-dot"></i>
+            <div><strong>Your locality:</strong> {{ animal.finder_locality }}</div>
+        </div>
+        {% endif %}
+        <div class="item">
+            <i class="fas fa-phone"></i>
+            <div><strong>Your Contact:</strong> {{ animal.qr_reporter_phone or '—' }}</div>
+        </div>
+        <div class="item">
+            <i class="fas fa-calendar-alt"></i>
+            <div><strong>Registered on:</strong> {{ animal.date_added.strftime('%d %B %Y, %I:%M %p') }}</div>
+        </div>
+        <div class="item">
+            <i class="fas fa-qrcode"></i>
+            <div>This QR tag is now permanently linked to <strong>{{ animal.name }}</strong>. Anyone who scans it will see the animal's profile.</div>
+        </div>
+    </div>
+
+    <a href="{{ url_for('main.public_animal_profile', animal_id=animal.id) }}" class="btn-profile">
+        <i class="fas fa-eye"></i>View {{ animal.name }}'s Profile
+    </a>
+
+    <button class="btn-share" id="shareBtn">
+        <i class="fas fa-share-alt"></i>Share this Profile
+    </button>
+
+    <div class="ngo-footer">
+        <i class="fas fa-heart me-1" style="color:#ef4444;"></i>
+        Thank you for helping <strong>SSO NGO</strong> protect street animals.<br>
+        Your contribution makes a real difference.
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.getElementById('shareBtn').addEventListener('click', function () {
+        const profileUrl = "{{ url_for('main.public_animal_profile', animal_id=animal.id, _external=True) }}";
+        const shareData = {
+            title: "Meet {{ animal.name }} — SSO NGO",
+            text: "I just registered {{ animal.name }} with SSO NGO! You can view their profile and share location updates here.",
+            url: profileUrl
+        };
+        if (navigator.share) {
+            navigator.share(shareData).catch(() => {});
+        } else {
+            navigator.clipboard.writeText(profileUrl).then(() => {
+                this.innerHTML = '<i class="fas fa-check text-success"></i> Link Copied!';
+                setTimeout(() => {
+                    this.innerHTML = '<i class="fas fa-share-alt"></i> Share this Profile';
+                }, 2000);
+            });
+        }
+    });
+</script>
+</body>
+</html>

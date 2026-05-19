@@ -1,0 +1,112 @@
+{% extends "admin_layout.html" %}
+
+{% block content %}
+<h1 class="mt-4 admin-section-title">Dashboard</h1>
+
+<div class="row mt-4 admin-card-grid">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs fw-bold text-primary text-uppercase mb-1">Total Campaigns</div>
+                        <div class="h5 mb-0 fw-bold text-gray-800">{{ campaigns_count }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-bullhorn fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Active Campaigns -->
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs fw-bold text-success text-uppercase mb-1">Active Campaigns</div>
+                        <div class="h5 mb-0 fw-bold text-gray-800">{{ active_campaigns }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-chart-line fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Total Donations -->
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2" style="border-left: 0.25rem solid #36b9cc;">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs fw-bold text-info text-uppercase mb-1" style="color: #36b9cc;">Total Raised
+                        </div>
+                        <div class="h5 mb-0 fw-bold text-gray-800">₹{{ "%.2f"|format(total_raised) }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-hand-holding-heart fa-2x text-gray-300"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Instagram Feed Status -->
+<div class="row mt-2 admin-card-grid">
+    <div class="col-lg-7">
+        <div class="card shadow mb-4">
+            <div class="card-header d-flex align-items-center justify-content-between py-3">
+                <h6 class="m-0 fw-bold text-primary">
+                    <i class="fab fa-instagram me-2" style="color:#e1306c;"></i>Instagram Feed Scraper
+                </h6>
+                <span class="badge bg-secondary rounded-pill px-3 py-2">
+                    <i class="fas fa-desktop me-1"></i>Local Only
+                </span>
+            </div>
+            <div class="card-body">
+                <!-- Scrape status summary -->
+                {% if scrape_log %}
+                <div class="row text-center mb-3">
+                    <div class="col-4">
+                        <div class="small text-muted">Last Scraped</div>
+                        <div class="fw-bold small">{{ scrape_log.last_scraped_at.strftime('%d %b, %H:%M') }}</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="small text-muted">Status</div>
+                        <span class="badge {% if scrape_log.status == 'success' %}bg-success{% else %}bg-danger{% endif %}">
+                            {{ scrape_log.status }}
+                        </span>
+                    </div>
+                    <div class="col-4">
+                        <div class="small text-muted">Posts in DB</div>
+                        <div class="fw-bold small">{{ ig_post_count }} / 6</div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- How-to hint -->
+                <div class="alert alert-warning d-flex align-items-start gap-2 mb-0 py-2 px-3" role="alert" style="font-size:0.82rem; border-left: 4px solid #fd7e14;">
+                    <i class="fas fa-info-circle mt-1 text-warning flex-shrink-0"></i>
+                    <div>
+                        <strong>Scraping runs on your local PC only.</strong><br>
+                        To refresh the Instagram feed:
+                        <ol class="mb-1 mt-1 ps-3">
+                            <li>Open a terminal in the project folder and run:<br>
+                                <code>python local_scraper_server.py</code></li>
+                            <li>Double-click <strong>admin_scraper.html</strong> to open the scraper UI.</li>
+                            <li>Click <strong>Scrape Now</strong> in that page — posts will be saved to the database automatically.</li>
+                        </ol>
+                        {% if not scrape_log %}
+                        <span class="text-muted">No scrape has run yet.</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Auto-refresh every 60s -->
+<script>setTimeout(function() { location.reload(); }, 60000);</script>
+{% endblock %}

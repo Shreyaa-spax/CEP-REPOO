@@ -1,0 +1,90 @@
+{% extends "admin_layout.html" %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('main.animals') }}" class="text-decoration-none"><i class="fas fa-arrow-left"></i> Back
+        to Animals</a>
+</div>
+
+<div class="card shadow border-0 mx-auto" style="max-width: 800px;">
+    <div class="card-header bg-white py-3">
+        <h4 class="m-0 font-weight-bold text-primary">{{ title }}</h4>
+    </div>
+    <div class="card-body p-4">
+        <form method="POST" action="" enctype="multipart/form-data">
+            {{ form.hidden_tag() }}
+
+            <div class="mb-3">
+                {{ form.name.label(class="form-label fw-bold") }}
+                {% if form.name.errors %}
+                {{ form.name(class="form-control is-invalid") }}
+                <div class="invalid-feedback">
+                    {% for error in form.name.errors %}<span>{{ error }}</span>{% endfor %}
+                </div>
+                {% else %}
+                {{ form.name(class="form-control") }}
+                {% endif %}
+            </div>
+
+            <div class="mb-3">
+                {{ form.description.label(class="form-label fw-bold") }}
+                {% if form.description.errors %}
+                {{ form.description(class="form-control is-invalid", rows="4") }}
+                {% else %}
+                {{ form.description(class="form-control", rows="4") }}
+                {% endif %}
+            </div>
+
+            <div class="mb-3">
+                {{ form.medical_history.label(class="form-label fw-bold") }}
+                {% if form.medical_history.errors %}
+                {{ form.medical_history(class="form-control is-invalid", rows="3") }}
+                {% else %}
+                {{ form.medical_history(class="form-control", rows="3") }}
+                {% endif %}
+                <div class="form-text text-muted">Optional. Describe any past or ongoing medical treatments.</div>
+            </div>
+
+            <div class="mb-3">
+                {{ form.location_found.label(class="form-label fw-bold") }}
+                {% if form.location_found.errors %}
+                {{ form.location_found(class="form-control is-invalid", placeholder="e.g. City Park") }}
+                {% else %}
+                {{ form.location_found(class="form-control", placeholder="e.g. City Park") }}
+                {% endif %}
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    {{ form.monthly_cost.label(class="form-label fw-bold") }}
+                    <div class="input-group">
+                        <span class="input-group-text">₹</span>
+                        {% if form.monthly_cost.errors %}
+                        {{ form.monthly_cost(class="form-control is-invalid") }}
+                        <div class="invalid-feedback">
+                            {% for error in form.monthly_cost.errors %}<span>{{ error }}</span>{% endfor %}
+                        </div>
+                        {% else %}
+                        {{ form.monthly_cost(class="form-control") }}
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.image.label(class="form-label fw-bold") }}
+                    {{ form.image(class="form-control") }}
+                    {% if form.image.errors %}
+                    <div class="invalid-feedback d-block">
+                        {% for error in form.image.errors %}<span>{{ error }}</span>{% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <a href="{{ url_for('main.virtual_adoption') }}" class="btn btn-secondary px-4 me-2">Cancel</a>
+                {{ form.submit(class="btn btn-primary px-4") }}
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

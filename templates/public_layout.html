@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Hope for Paws NGO{% endblock %}</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+
+    <!-- Custom Public CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/public.css', v='20260516j') }}">
+</head>
+
+<body class="public-body">
+    <!-- Facebook SDK (must be at top of body for Page Plugin) -->
+    <div id="fb-root"></div>
+    <script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js#xfbml=1&version=v19.0">
+    </script>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-xl fixed-top navbar-public transition-all" id="mainNav">
+        <div class="container-fluid px-4 px-lg-5">
+            <a class="navbar-brand fw-bold text-uppercase d-flex align-items-center" href="{{ url_for('main.index') }}">
+                <i class="fas fa-paw bg-primary text-white p-2 rounded-circle me-2 icon-shadow"></i>
+                <span>SSO NGO</span>
+            </a>
+            <button class="navbar-toggler navbar-toggler-right border-0 shadow-none" type="button" data-bs-toggle="collapse"
+                data-bs-target="#navbarResponsive" aria-controls="navbarResponsive" aria-expanded="false"
+                aria-label="Toggle navigation">
+                <span class="me-1">Menu</span>
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarResponsive">
+                <ul class="navbar-nav ms-auto py-3 py-lg-0 align-items-center">
+                    <li class="nav-item"><a class="nav-link px-lg-3 py-3 py-lg-4"
+                            href="{{ url_for('main.index') }}">Home</a></li>
+
+                    <!-- Dropdown for Services -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle px-lg-3 py-3 py-lg-4" href="#" id="navbarDropdown"
+                            role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            Get Involved
+                        </a>
+                        <ul class="dropdown-menu shadow border-0" aria-labelledby="navbarDropdown">
+                            <li><a class="dropdown-item" href="{{ url_for('main.public_campaigns') }}">Active
+                                    Campaigns</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('main.public_adoption') }}">Virtual
+                                    Adoption</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('main.public_physical_adoption') }}">Physical
+                                    Adoption</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('main.public_animals') }}">Animal Catalog</a>
+                            </li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li><a class="dropdown-item" href="{{ url_for('main.public_material_donations') }}">Donate
+                                    Supplies</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('main.public_schedule_trip') }}">Schedule a
+                                    Trip</a></li>
+                        </ul>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link px-lg-3 py-3 py-lg-4" href="{{ url_for('main.public_how_we_work') }}">How We
+                            Work</a>
+                    </li>
+
+                    <!-- Events Dropdown -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle px-lg-3 py-3 py-lg-4" href="#" id="eventsDropdown"
+                            role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-calendar-alt me-1"></i>Events
+                        </a>
+                        <ul class="dropdown-menu shadow border-0" aria-labelledby="eventsDropdown">
+                            <li><a class="dropdown-item" href="{{ url_for('main.public_events') }}">SSO Events</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('main.public_events_social') }}">#SSO Social
+                                    Feed</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link fw-bold px-lg-3 py-3 py-lg-4 {% if request.endpoint == 'main.public_stories' %}active{% endif %}"
+                            href="{{ url_for('main.public_stories') }}"><i
+                                class="fas fa-play-circle text-danger me-1"></i>Stories</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link px-lg-3 py-3 py-lg-4" href="{{ url_for('main.public_contact') }}">
+                            <i class="fas fa-envelope me-1"></i>Contact
+                        </a>
+                    </li>
+
+                    <li class="nav-item"><a class="nav-link px-lg-3 py-3 py-lg-4"
+                            href="{{ url_for('main.top_donors') }}"><i class="fas fa-crown text-warning me-1"></i> Top
+                            Donors</a></li>
+
+                    <li class="nav-item ms-lg-3 mt-3 mt-lg-0">
+                        <a class="btn btn-primary rounded-pill px-4 btn-nav-donate shadow-sm"
+                            href="{{ url_for('main.public_donate_direct') }}">Donate Now</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    {% block content %}{% endblock %}
+
+
+    <!-- Footer -->
+    <footer class="footer bg-dark text-white pt-5 pb-4 mt-auto">
+        <div class="container px-4 px-lg-5">
+            <div class="row gx-4 gx-lg-5 align-items-center">
+                <div class="col-lg-4 mb-4 mb-lg-0 text-center text-lg-start">
+                    <h5 class="text-uppercase fw-bold mb-3"><i class="fas fa-paw me-2 text-primary"></i> SSO NGO</h5>
+                    <p class="text-light opacity-75 small mb-0">Dedicated to the rescue, rehabilitation, and long-term
+                        care of
+                        animals in need. Making a footprint on their hearts, one paw at a time.</p>
+                </div>
+                <div class="col-lg-4 mb-4 mb-lg-0 text-center">
+                    <h5 class="text-uppercase fw-bold mb-3 text-white">Quick Links</h5>
+                    <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+                        <li><a href="{{ url_for('main.index') }}"
+                                class="text-light text-decoration-none footer-link">Home</a></li>
+                        <li><a href="{{ url_for('main.public_how_we_work') }}"
+                                class="text-light text-decoration-none footer-link">Our Process</a></li>
+                        <li><a href="{{ url_for('main.public_animals') }}"
+                                class="text-light text-decoration-none footer-link">Animal Catalog</a></li>
+                        <li><a href="{{ url_for('main.public_campaigns') }}"
+                                class="text-light text-decoration-none footer-link">Active Campaigns</a></li>
+                        <li><a href="{{ url_for('main.public_adoption') }}"
+                                class="text-light text-decoration-none footer-link">Virtual Adoption</a></li>
+                        <li><a href="{{ url_for('main.public_contact') }}"
+                                class="text-light text-decoration-none footer-link">Contact Us</a></li>
+                        <li><a href="{{ url_for('main.top_donors') }}"
+                                class="text-warning text-decoration-none footer-link"><i class="fas fa-crown me-1"></i>
+                                Leaderboard</a></li>
+                        <li><a href="{{ url_for('auth.login') }}"
+                                class="text-light text-decoration-none footer-link">Admin Portal</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4 text-center text-lg-end">
+                    <a class="btn btn-outline-light btn-social mx-1 rounded-circle p-3 d-inline-flex align-items-center justify-content-center"
+                        href="{% if facebook_page_url is defined %}{{ facebook_page_url }}{% else %}#{% endif %}"
+                        target="_blank" rel="noopener"><i class="fab fa-fw fa-facebook-f mt-1"></i></a>
+                    <a class="btn btn-outline-light btn-social mx-1 rounded-circle p-3 d-inline-flex align-items-center justify-content-center"
+                        href="{% if instagram_url is defined %}{{ instagram_url }}{% else %}#{% endif %}"
+                        target="_blank" rel="noopener"><i class="fab fa-fw fa-instagram mt-1"></i></a>
+                    <a class="btn btn-outline-light btn-social mx-1 rounded-circle p-3 d-inline-flex align-items-center justify-content-center"
+                        href="{% if admin_email is defined and admin_email != '#' %}mailto:{{ admin_email }}{% else %}#{% endif %}"><i
+                            class="fas fa-fw fa-envelope mt-1"></i></a>
+                </div>
+            </div>
+            <hr class="my-4 border-secondary pb-0">
+            <div class="row align-items-center">
+                <div class="col-md-6 small text-center text-md-start text-light opacity-75">Copyright &copy; SSO NGO
+                    2026</div>
+                <div class="col-md-6 small text-center text-md-end text-light opacity-75">
+                    <a href="#!" class="text-light opacity-75 text-decoration-none footer-link">Privacy Policy</a>
+                    &middot;
+                    <a href="#!" class="text-light opacity-75 text-decoration-none footer-link">Terms &amp;
+                        Conditions</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- SweetAlert2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- Global SweetAlert Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            {% for category, message in messages %}
+            {% if category == 'payment_success' %}
+            Swal.fire({
+                icon: 'success',
+                title: 'Thank You!',
+                text: '{{ message }}',
+                confirmButtonColor: '#3085d6',
+                confirmButtonText: 'OK'
+            });
+            {% else %}
+            Swal.fire({
+                icon: '{{ "error" if category in ["danger", "error"] else "success" if category == "success" else "info" }}',
+                title: '{{ category|title }}',
+                text: '{{ message }}',
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 4000,
+                timerProgressBar: true
+            });
+            {% endif %}
+            {% endfor %}
+        });
+    </script>
+    {% endif %}
+    {% endwith %}
+
+    <script>
+        function confirmAction(event, formElement, message, callback) {
+            if (event) event.preventDefault();
+            Swal.fire({
+                title: 'Are you sure?',
+                text: message || "You won't be able to revert this!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#0d6efd',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Yes, proceed!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    if (callback && typeof callback === 'function') {
+                        callback();
+                    } else if (formElement) {
+                        if (typeof formElement.submit === 'function') {
+                            formElement.submit();
+                        } else {
+                            HTMLFormElement.prototype.submit.call(formElement);
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+
+    <!-- Navbar Scroll Script -->
+    <script>
+        window.addEventListener('DOMContentLoaded', event => {
+            var navbarCollapsible = document.body.querySelector('#mainNav');
+            var navbarResponsive = document.body.querySelector('#navbarResponsive');
+            if (!navbarCollapsible) return;
+            var navThemes = ['nav-theme-hero', 'nav-theme-dark', 'nav-theme-light', 'nav-theme-accent'];
+
+            var resolveNavTheme = function (element) {
+                var current = element;
+                while (current && current !== document.body) {
+                    if (current.dataset && current.dataset.navTheme) {
+                        return current.dataset.navTheme;
+                    }
+                    if (current.classList) {
+                        if (current.classList.contains('bg-primary')) return 'accent';
+                        if (current.classList.contains('bg-light') || current.classList.contains('bg-white')) return 'light';
+                    }
+
+                    var bg = window.getComputedStyle(current).backgroundColor || '';
+                    var match = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+                    if (match) {
+                        var r = parseInt(match[1], 10);
+                        var g = parseInt(match[2], 10);
+                        var b = parseInt(match[3], 10);
+                        var luminance = (0.299 * r) + (0.587 * g) + (0.114 * b);
+                        if (luminance > 225) return 'light';
+                        if (r > 200 && g > 120 && b < 100) return 'accent';
+                        if (luminance < 170) return 'dark';
+                    }
+
+                    current = current.parentElement;
+                }
+                return 'hero';
+            };
+
+            var applyNavTheme = function (theme) {
+                navThemes.forEach(function (themeClass) {
+                    navbarCollapsible.classList.remove(themeClass);
+                });
+                navbarCollapsible.classList.add('nav-theme-' + theme);
+            };
+
+            var navbarShrink = function () {
+                if (window.scrollY === 0) {
+                    navbarCollapsible.classList.remove('navbar-shrink')
+                } else {
+                    navbarCollapsible.classList.add('navbar-shrink')
+                }
+
+                var sampleX = Math.min(window.innerWidth - 8, Math.max(8, Math.floor(window.innerWidth / 2)));
+                var sampleY = Math.min(window.innerHeight - 8, Math.max(8, Math.ceil(navbarCollapsible.offsetHeight + 16)));
+                var sampledElement = document.elementFromPoint(sampleX, sampleY);
+                applyNavTheme(resolveNavTheme(sampledElement));
+            };
+
+            var closeMobileMenuOnScroll = function () {
+                if (!navbarResponsive) return;
+                if (window.innerWidth >= 992) return;
+                if (!navbarResponsive.classList.contains('show')) return;
+                var collapseInstance = bootstrap.Collapse.getOrCreateInstance(navbarResponsive, { toggle: false });
+                collapseInstance.hide();
+            };
+
+            navbarShrink();
+            document.addEventListener('scroll', function () {
+                navbarShrink();
+                closeMobileMenuOnScroll();
+            });
+        });
+    </script>
+    <script>
+        window.addEventListener('DOMContentLoaded', function () {
+            const embeds = document.querySelectorAll('.fb-responsive-embed');
+            if (!embeds.length) return;
+
+            const applyResponsiveFacebookWidth = () => {
+                embeds.forEach((embed) => {
+                    const wrapper = embed.closest('.fb-page-wrapper') || embed.parentElement;
+                    if (!wrapper) return;
+
+                    const width = Math.max(280, Math.min(500, Math.floor(wrapper.clientWidth || 500)));
+                    const baseSrc = embed.dataset.baseSrc || embed.src;
+                    const nextSrc = baseSrc.replace(/([?&]width=)\d+/i, `$1${width}`);
+
+                    if (embed.src !== nextSrc) {
+                        embed.src = nextSrc;
+                    }
+                });
+            };
+
+            applyResponsiveFacebookWidth();
+            window.addEventListener('resize', applyResponsiveFacebookWidth);
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+
+    {% if admin_whatsapp and whatsapp_msg is defined and whatsapp_msg %}
+    <!-- Floating WhatsApp Button -->
+    <a id="whatsapp-float-btn"
+       href="https://wa.me/{{ admin_whatsapp }}?text={{ whatsapp_msg | urlencode }}"
+       target="_blank"
+       rel="noopener noreferrer"
+       title="Chat with us on WhatsApp"
+       aria-label="Open WhatsApp Chat">
+        <i class="fab fa-whatsapp"></i>
+        <span class="wa-label">Chat with Us</span>
+    </a>
+    {% endif %}
+
+</body>
+
+</html>

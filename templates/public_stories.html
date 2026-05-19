@@ -1,0 +1,108 @@
+{% extends "public_layout.html" %}
+
+{% block content %}
+<!-- ── Page Hero ────────────────────────────────────────────── -->
+<header class="page-section py-5 text-white"
+    style="background: linear-gradient(135deg, #0f1923 0%, #1a2d45 100%); padding-top: 7rem !important;">
+    <div class="container px-4 px-lg-5 text-center">
+        <span class="badge rounded-pill px-3 py-2 mb-3 fw-semibold bg-danger"
+            style="letter-spacing:1px; font-size:0.78rem;">
+            <i class="fas fa-play-circle me-2"></i>LIVE STORIES
+        </span>
+        <h1 class="fw-bold display-5 mb-3">Live Updates (24h)</h1>
+        <p class="text-white-50 lead mb-0">View our latest rescue operations and field work.<br>Stories auto-expire 24
+            hours after posting.</p>
+    </div>
+</header>
+
+<section class="py-5 bg-light">
+    <div class="container px-4 px-lg-5">
+        <div class="row g-4">
+            {% for story in stories %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100" style="cursor: pointer;"
+                    data-bs-toggle="modal" data-bs-target="#storyModal{{ story.id }}">
+                    <div class="position-relative">
+                        <video src="{{ url_for('main.serve_file', file_id=story.video_file_id, preview=1) }}"
+                            class="w-100" style="height: 300px; object-fit: cover; background: #111;" muted loop
+                            playsinline preload="metadata"
+                            onmouseover="this.play()" onmouseout="this.pause()"></video>
+
+                        <div class="position-absolute top-0 end-0 p-3">
+                            <span class="badge bg-danger rounded-pill shadow"><i
+                                    class="fas fa-video me-1"></i>Live</span>
+                        </div>
+
+                        <!-- Play button overlay -->
+                        <div class="position-absolute top-50 start-50 translate-middle">
+                            <div class="bg-white bg-opacity-75 rounded-circle d-flex align-items-center justify-content-center shadow-sm"
+                                style="width: 60px; height: 60px; pointer-events: none;">
+                                <i class="fas fa-play text-primary fs-3 ms-1"></i>
+                            </div>
+                        </div>
+
+                        <div class="position-absolute bottom-0 start-0 w-100 p-3 pb-4"
+                            style="background: linear-gradient(to top, rgba(0,0,0,0.9), transparent); pointer-events: none;">
+                            <h5 class="text-white mb-1 fw-bold" style="text-shadow: 1px 1px 2px rgba(0,0,0,0.8);">{{
+                                story.title }}</h5>
+                            <small class="text-white-50"><i class="fas fa-clock me-1"></i>{{ (now -
+                                story.uploaded_at).seconds // 3600 }}h {{ ((now - story.uploaded_at).seconds // 60) % 60
+                                }}m
+                                ago</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Story Video Modal -->
+                <div class="modal fade" id="storyModal{{ story.id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered modal-lg">
+                        <div class="modal-content bg-dark border-0 rounded-4 overflow-hidden shadow-lg">
+                            <div class="modal-header border-0 position-absolute top-0 w-100"
+                                style="z-index: 10; background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);">
+                                <h5 class="text-white fw-bold mb-0 text-truncate pe-3"
+                                    style="text-shadow: 1px 1px 3px rgba(0,0,0,0.8);">{{ story.title }}</h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                                    aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body p-0 text-center position-relative w-100 d-flex justify-content-center align-items-center"
+                                style="min-height: 50vh; background: #000;">
+                                <video id="video{{ story.id }}"
+                                    src="{{ url_for('main.serve_file', file_id=story.video_file_id, modal=1) }}"
+                                    class="w-100" style="max-height: 85vh; object-fit: contain;" controls playsinline
+                                    preload="metadata"></video>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <script>
+                    (function() {
+                        var modal = document.getElementById('storyModal{{ story.id }}');
+                        var video = document.getElementById('video{{ story.id }}');
+                        // Auto-play when modal opens
+                        modal.addEventListener('shown.bs.modal', function () {
+                            video.currentTime = 0;
+                            video.play().catch(function(){});
+                        });
+                        // Pause and reset when modal closes
+                        modal.addEventListener('hidden.bs.modal', function () {
+                            video.pause();
+                            video.currentTime = 0;
+                        });
+                    })();
+                </script>
+            </div>
+            {% else %}
+            <div class="col-12 py-5 my-5 text-center text-muted">
+                <div class="d-inline-block p-4 rounded-circle bg-light mb-4">
+                    <i class="fas fa-camera-retro fa-3x opacity-50"></i>
+                </div>
+                <h4 class="fw-bold text-dark opacity-75">No Live Stories Right Now</h4>
+                <p class="mb-0">Our team hasn't posted any urgent updates in the last 24 hours.</p>
+                <p>Check back later to see our latest rescues and field work!</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "public_layout.html" %}
+
+{% block title %}Booking Received | SSO NGO{% endblock %}
+
+{% block content %}
+<header class="masthead pb-5 pt-5"
+    style="background: linear-gradient(135deg, rgba(20,33,61,0.95), rgba(43,65,98,0.9)), url('{{ url_for('static', filename='img/default_campaign.jpg') }}') no-repeat center center scroll; background-size: cover; padding-top: 10.5rem; padding-bottom: 6rem; min-height: 60vh; display: flex; align-items: center">
+    <div class="container px-4 px-lg-5 text-center text-white">
+        <div class="mb-4">
+            <div class="d-inline-flex align-items-center justify-content-center bg-white rounded-circle shadow-lg"
+                style="width: 100px; height: 100px;">
+                <i class="fas fa-check-circle fa-3x text-success"></i>
+            </div>
+        </div>
+        <h1 class="font-weight-bold text-white mb-3 display-4">Request Received!</h1>
+        <p class="text-white-75 fs-5 mb-4">Your trip schedule is pending approval.</p>
+
+        <div class="row justify-content-center mt-5">
+            <div class="col-lg-6 text-start">
+                <div class="card bg-white text-dark border-0 shadow-lg rounded-4">
+                    <div class="card-header bg-light border-bottom-0 pt-4 pb-0 text-center rounded-top-4">
+                        <h4 class="fw-bold text-primary mb-0">Booking Details</h4>
+                    </div>
+                    <div class="card-body p-4 p-md-5">
+                        <table class="table table-borderless mb-0">
+                            <tbody>
+                                <tr>
+                                    <td class="text-muted fw-bold pb-3" style="width: 40%">Booking ID:</td>
+                                    <td class="fw-bold pb-3">#{{ booking.id }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted fw-bold pb-3">Organization:</td>
+                                    <td class="fw-bold pb-3">{{ booking.school_name }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted fw-bold pb-3">Contact Email:</td>
+                                    <td class="fw-bold pb-3">{{ booking.contact_email }}</td>
+                                </tr>
+                                <tr class="border-top">
+                                    <td class="text-muted fw-bold pt-3 pb-0">Requested Date:</td>
+                                    <td class="fw-bold text-primary pt-3 pb-0 fs-5">{{
+                                        booking.preferred_date.strftime('%A, %B %d, %Y') }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer bg-light border-top-0 p-4 text-center rounded-bottom-4">
+                        <p class="text-muted small mb-0"><i class="fas fa-info-circle me-1"></i>Our public relations
+                            officer will reach out to you within 48 hours to confirm this time slot.</p>
+                    </div>
+                </div>
+
+                <div class="text-center mt-5">
+                    <a href="{{ url_for('main.index') }}"
+                        class="btn btn-outline-light btn-lg rounded-pill px-5 fw-bold shadow-sm">Return Home</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+{% endblock %}

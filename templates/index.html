@@ -1,0 +1,320 @@
+{% extends "public_layout.html" %}
+
+{% block title %}Home | SSO NGO{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<header class="masthead pb-5 pt-5" data-nav-theme="hero"
+    style="background: linear-gradient(135deg, var(--hero-surface-color), var(--hero-surface-color)), url('{{ url_for('static', filename='img/hero.jpg') }}') no-repeat center center scroll; background-size: cover; background-blend-mode: multiply; padding-top: 10.5rem; padding-bottom: 6rem; min-height: 80vh; display: flex; align-items: center;">
+    <div class="container px-4 px-lg-5">
+        <div class="row gx-4 gx-lg-5 justify-content-center">
+            <div class="col-lg-8 text-center text-white">
+                <i class="fas fa-paw fa-4x text-primary mb-3 icon-shadow opacity-75"></i>
+                <h1 class="font-weight-bold text-white mb-4 display-4" style="font-weight: 800; letter-spacing: -1px;">
+                    Every Life Deserves a Second Chance</h1>
+                <p class="text-white-75 mb-5 fs-5">Join Save Speechless Organization (SSO) in rescuing, treating, and
+                    relocating abandoned animals. Your single donation or sponsorship ensures they receive the medical
+                    care and love they so desperately need.</p>
+                <div class="d-flex flex-column flex-sm-row justify-content-center gap-3">
+                <a class="btn btn-primary btn-xl rounded-pill text-uppercase px-5 py-3 fw-bold shadow hover-lift"
+                    href="{{ url_for('main.public_campaigns') }}">Make an Impact</a>
+                <a class="btn btn-outline-light btn-xl rounded-pill text-uppercase px-5 py-3 fw-bold hover-lift"
+                    href="{{ url_for('main.public_adoption') }}">Sponsor a Pet</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- Statistics Section (Dynamic) -->
+<section class="page-section bg-primary text-white py-5" id="stats" data-nav-theme="accent">
+    <div class="container px-4 px-lg-5">
+        <div class="row gx-4 gx-lg-5 text-center">
+            <div class="col-lg-4 col-md-6 mb-4 mb-lg-0">
+                <i class="fas fa-hand-holding-medical fa-3x mb-3 opacity-75"></i>
+                <h2 class="display-4 fw-bold mb-0">{{ active_campaigns }}</h2>
+                <p class="text-white-50 text-uppercase letter-spacing mt-2">Active Rescue Campaigns</p>
+            </div>
+            <div class="col-lg-4 col-md-6 mb-4 mb-lg-0">
+                <i class="fas fa-rupee-sign fa-3x mb-3 opacity-75"></i>
+                <h2 class="display-4 fw-bold mb-0">₹{{ "%.0f"|format(total_raised) }}</h2>
+                <p class="text-white-50 text-uppercase letter-spacing mt-2">Total Funds Raised</p>
+            </div>
+            <div class="col-lg-4 col-md-6 mb-4 mb-lg-0">
+                <i class="fas fa-home fa-3x mb-3 opacity-75"></i>
+                <h2 class="display-4 fw-bold mb-0">{{ total_animals }}</h2>
+                <p class="text-white-50 text-uppercase letter-spacing mt-2">Animals Currently Sheltered</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- About Section -->
+<section class="page-section py-5 my-5" id="about" data-nav-theme="light">
+    <div class="container px-4 px-lg-5">
+        <div class="row gx-4 gx-lg-5 justify-content-center">
+            <div class="col-lg-8 text-center">
+                <h2 class="text-secondary fw-bold mb-4">We've got what you need!</h2>
+                <hr class="divider opacity-100 bg-primary mx-auto mb-5" style="width: 50px; height: 3px;">
+                <p class="text-muted mb-4 fs-5">SSO is a non-profit operating to capture, treat, and foster distressed
+                    and dying animals found on the streets of our city. Rather than turning away "hopeless" cases, our
+                    specialized veterinary trauma team fights for every life. You can explore our urgent campaigns below
+                    or browse our sanctuary catalog to sponsor a recovering animal monthly.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Campaigns Preview -->
+<section class="page-section bg-light py-5" data-nav-theme="light">
+    <div class="container px-4 px-lg-5 mt-5">
+        <h2 class="text-center fw-bold mb-2">Urgent Campaigns</h2>
+        <hr class="divider opacity-100 bg-primary mx-auto mb-5" style="width: 50px; height: 3px;">
+        <div class="row gx-4 gx-lg-5 row-cols-1 row-cols-md-3 justify-content-center">
+            {% for campaign in featured_campaigns %}
+            <div class="col mb-5">
+                <div class="card h-100 border-0 shadow-sm hover-lift">
+                    <img class="card-img-top"
+                        src="{{ url_for('static', filename='img/' + campaign.image_file) if campaign.image_file == 'default_campaign.jpg' else url_for('main.serve_file', file_id=campaign.image_file) }}"
+                        alt="{{ campaign.title }}"
+                        style="height: 200px; object-fit: cover; border-bottom: 5px solid var(--primary-color);">
+                    <div class="card-body p-4">
+                        <div class="badge bg-primary text-white position-absolute" style="top: 0.5rem; right: 0.5rem">{{
+                            campaign.category }}</div>
+                        <h5 class="fw-bolder text-secondary">{{ campaign.title }}</h5>
+
+                        <!-- Progress Bar -->
+                        {% set progress = (campaign.total_raised / campaign.target_amount * 100) if
+                        campaign.target_amount > 0 else 0 %}
+                        <div class="progress mt-3 mb-2" style="height: 10px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ progress }}%"
+                                aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <div class="d-flex justify-content-between small text-muted mb-3 fw-bold">
+                            <span>₹{{ "%.0f"|format(campaign.total_raised) }} raised</span>
+                            <span>Goal: ₹{{ "%.0f"|format(campaign.target_amount) }}</span>
+                        </div>
+
+                        <p class="text-muted small">{{ campaign.description[:100] }}...</p>
+                    </div>
+                    <div class="card-footer p-4 pt-0 border-top-0 bg-transparent text-center">
+                        <a class="btn btn-outline-primary mt-auto fw-bold w-100"
+                            href="{{ url_for('main.public_record_donation', campaign_id=campaign.id) }}">Donate Now</a>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12 py-5 text-center text-muted">No urgent campaigns right now! Thank you for your continued
+                support!</div>
+            {% endfor %}
+        </div>
+        <div class="text-center mb-5 pb-4">
+            <a href="{{ url_for('main.public_campaigns') }}"
+                class="btn btn-lg btn-secondary px-5 rounded-pill shadow-sm hover-lift">View All Campaigns <i
+                    class="fas fa-arrow-right ms-2"></i></a>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SOCIAL MEDIA FEED SECTION
+═══════════════════════════════════════════════════════════════ -->
+<section class="page-section py-5" id="social-feed" data-nav-theme="dark"
+    style="background: linear-gradient(135deg, #0f1923 0%, #1a2d45 100%);">
+    <div class="container px-4 px-lg-5">
+
+        <!-- Section Header -->
+        <div class="text-center mb-5">
+            <span class="badge rounded-pill px-3 py-2 mb-3 fw-semibold"
+                style="background: rgba(255,255,255,0.12); color:#fff; letter-spacing:1px; font-size:0.78rem;">FOLLOW
+                OUR JOURNEY</span>
+            <h2 class="fw-bold text-white mb-2">Our Social Feed</h2>
+            <hr class="divider opacity-100 mx-auto mb-3" style="width: 50px; height: 3px; background:#4a9eff;">
+            <p class="text-white-50">Stay updated with our latest rescues, success stories, and events.</p>
+        </div>
+
+        <div class="row gx-4 gy-4">
+
+            <!-- ── Facebook Column ───────────────────────────────── -->
+            <div class="col-lg-6">
+                <div class="d-flex align-items-center mb-3 gap-2">
+                    <span class="rounded-circle d-flex align-items-center justify-content-center"
+                        style="width:36px;height:36px;background:#1877f2;">
+                        <i class="fab fa-facebook-f text-white" style="font-size:1rem;"></i>
+                    </span>
+                    <h5 class="text-white fw-bold mb-0">Facebook</h5>
+                    <a href="{{ facebook_page_url }}" target="_blank" rel="noopener"
+                        class="ms-auto btn btn-sm btn-outline-light rounded-pill px-3" style="font-size:0.8rem;">
+                        <i class="fas fa-external-link-alt me-1"></i>Follow Us
+                    </a>
+                </div>
+
+                <!-- Facebook Page Embed (direct iframe — works everywhere, no App ID needed) -->
+                <div class="fb-page-wrapper rounded-3 overflow-hidden shadow-lg" style="min-height: 500px;">
+                    {% if facebook_page_url and facebook_page_url != '#' %}
+                    {% set fb_encoded = facebook_page_url | urlencode %}
+                    <iframe
+                        class="fb-responsive-embed"
+                        data-base-src="https://www.facebook.com/plugins/page.php?href={{ fb_encoded }}&tabs=timeline&width=500&height=500&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=true&appId"
+                        src="https://www.facebook.com/plugins/page.php?href={{ fb_encoded }}&tabs=timeline&width=500&height=500&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=true&appId"
+                        width="100%" height="500" style="border:none; overflow:hidden; background:#fff;" scrolling="no"
+                        frameborder="0" allowfullscreen="true"
+                        allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share">
+                    </iframe>
+                    {% else %}
+                    <div class="d-flex flex-column align-items-center justify-content-center h-100 py-5 text-muted"
+                        style="min-height:500px; background:rgba(255,255,255,0.04);">
+                        <i class="fab fa-facebook fa-4x mb-3" style="color:#1877f2; opacity:0.4;"></i>
+                        <p class="mb-0 small">Set <code>FACEBOOK_PAGE_URL</code> in .env</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+            </div>
+
+            <!-- ── Instagram Column ─────────────────────────────── -->
+            <div class="col-lg-6">
+                <div class="d-flex align-items-center mb-3 gap-2">
+                    <span class="rounded-circle d-flex align-items-center justify-content-center"
+                        style="width:36px;height:36px;background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);">
+                        <i class="fab fa-instagram text-white" style="font-size:1rem;"></i>
+                    </span>
+                    <h5 class="text-white fw-bold mb-0">Instagram</h5>
+                    <a href="{{ instagram_url }}" target="_blank" rel="noopener"
+                        class="ms-auto btn btn-sm btn-outline-light rounded-pill px-3" style="font-size:0.8rem;">
+                        <i class="fas fa-external-link-alt me-1"></i>Follow Us
+                    </a>
+                </div>
+
+                <!-- Instagram Feed (Scraped Daily into DB) -->
+                <div class="instagram-grid">
+
+                    {% if ig_posts %}
+                    <!-- Real scraped posts from DB -->
+                    {% for post in ig_posts %}
+                    <div class="ig-card mb-3 rounded-3 overflow-hidden shadow-sm"
+                        style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+                        <div class="d-flex align-items-start p-3 gap-3">
+                            <!-- Thumbnail or icon -->
+                            {% if post.image_url %}
+                            <img src="{{ post.image_url }}" alt="IG post" class="rounded-2 flex-shrink-0"
+                                style="width:72px;height:72px;object-fit:cover;">
+                            {% else %}
+                            <div class="ig-thumb rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
+                                style="width:72px;height:72px;background:linear-gradient(135deg,#f09433,#833ab4);">
+                                <i class="fab fa-instagram text-white fs-4"></i>
+                            </div>
+                            {% endif %}
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <span class="badge rounded-pill text-white fw-semibold"
+                                        style="background: rgba(255,255,255,0.15); font-size:0.7rem;">
+                                        <i class="fab fa-instagram me-1"></i>@savespeechlessorg
+                                    </span>
+                                    {% if post.post_date %}
+                                    <span class="text-white-50 ms-auto" style="font-size:0.68rem;">
+                                        {{ post.post_date.strftime('%d %b %Y') }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                                {% if post.caption %}
+                                <p class="text-white-75 small mb-2 lh-sm ig-caption">{{ post.caption }}</p>
+                                {% endif %}
+                                <div class="d-flex align-items-center gap-3 mt-1">
+                                    {% if post.likes %}
+                                    <span class="text-white-50 small">
+                                        <i class="fas fa-heart me-1" style="color:#e1306c;"></i>{{ post.likes }}
+                                    </span>
+                                    {% endif %}
+                                    {% if post.comments %}
+                                    <span class="text-white-50 small">
+                                        <i class="fas fa-comment me-1" style="color:#4a9eff;"></i>{{ post.comments }}
+                                    </span>
+                                    {% endif %}
+                                    <a href="{{ post.post_url }}" target="_blank" rel="noopener"
+                                        class="ms-auto btn btn-sm rounded-pill px-3 fw-semibold"
+                                        style="background:linear-gradient(45deg,#f09433,#dc2743,#bc1888); color:#fff; font-size:0.72rem; border:none;">
+                                        View Post <i class="fas fa-arrow-right ms-1" style="font-size:0.65rem;"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    {% endif %}
+
+                    <div class="text-center mt-3">
+                        <a href="{{ instagram_url }}" target="_blank" rel="noopener"
+                            class="btn btn-outline-light rounded-pill px-4 btn-sm">
+                            <i class="fab fa-instagram me-2"></i>See All Posts on Instagram
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Bottom CTA -->
+        <div class="text-center mt-5 pt-2">
+            <p class="text-white-50 small mb-3">Follow SSO on social media to stay updated with real-time rescue
+                stories.</p>
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                <a href="{{ facebook_page_url }}" target="_blank" rel="noopener"
+                    class="btn btn-primary rounded-pill px-4 shadow">
+                    <i class="fab fa-facebook-f me-2"></i>Facebook
+                </a>
+                <a href="{{ instagram_url }}" target="_blank" rel="noopener"
+                    class="btn rounded-pill px-4 shadow text-white"
+                    style="background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); border:none;">
+                    <i class="fab fa-instagram me-2"></i>Instagram
+                </a>
+                {% if contact_email and contact_email != '#' %}
+                <a href="mailto:{{ contact_email }}" class="btn btn-outline-light rounded-pill px-4">
+                    <i class="fas fa-envelope me-2"></i>Email Us
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<style>
+    /* Social Feed Section Styles */
+    #social-feed .ig-caption {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        color: rgba(255, 255, 255, 0.75);
+    }
+
+    #social-feed .ig-card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #social-feed .ig-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3) !important;
+        border-color: rgba(255, 255, 255, 0.25) !important;
+    }
+
+    #social-feed .fb-page-wrapper {
+        transition: box-shadow 0.3s ease;
+    }
+
+    #social-feed .fb-page-wrapper:hover {
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4) !important;
+    }
+
+    /* Make FB plugin fill the wrapper */
+    #social-feed .fb-page>span,
+    #social-feed .fb-page>span>iframe {
+        width: 100% !important;
+    }
+</style>
+{% endblock %}

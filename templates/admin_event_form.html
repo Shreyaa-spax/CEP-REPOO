@@ -1,0 +1,85 @@
+{% extends "admin_layout.html" %}
+
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4 mt-3">
+    <a href="{{ url_for('main.admin_events') }}" class="btn btn-outline-secondary rounded-pill btn-sm">
+        <i class="fas fa-arrow-left me-1"></i>Events
+    </a>
+    <h1 class="h4 fw-bold mb-0">{{ 'Edit Event' if event else 'New Event' }}</h1>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-4" style="max-width:780px;">
+    <form method="POST">
+        <div class="row g-4">
+
+            <div class="col-12">
+                <label class="form-label fw-semibold">Event Title <span class="text-danger">*</span></label>
+                <input type="text" class="form-control rounded-3" name="title"
+                    value="{{ event.title if event else '' }}" required placeholder="e.g. Adoption Drive – April 2026">
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Event Date & Time <span class="text-danger">*</span></label>
+                <input type="datetime-local" class="form-control rounded-3" name="event_date"
+                    value="{{ event.event_date.strftime('%Y-%m-%dT%H:%M') if event else '' }}" required>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">End Date & Time <span class="text-muted">(optional)</span></label>
+                <input type="datetime-local" class="form-control rounded-3" name="end_date"
+                    value="{{ event.end_date.strftime('%Y-%m-%dT%H:%M') if event and event.end_date else '' }}">
+            </div>
+
+            <div class="col-12">
+                <label class="form-label fw-semibold">Location</label>
+                <input type="text" class="form-control rounded-3" name="location"
+                    value="{{ event.location if event else '' }}" placeholder="e.g. SSO Shelter, Pune">
+            </div>
+
+            <div class="col-12">
+                <label class="form-label fw-semibold">Banner Image URL <span
+                        class="text-muted">(optional)</span></label>
+                <input class="form-control rounded-3" name="image_file"
+                    value="{{ event.image_file if event and event.image_file else url_for('static', filename='img/default_event.png') }}"
+                    placeholder="https://example.com/image.jpg">
+                <div class="form-text">Paste a public image URL. Defaults to <code>static/img/default_event.png</code>
+                    if left blank.</div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Event Hashtag <span class="text-muted">(optional)</span></label>
+                <div class="input-group">
+                    <span class="input-group-text">#</span>
+                    <input type="text" class="form-control rounded-end-3" name="hashtag"
+                        value="{{ event.hashtag if event and event.hashtag else '' }}" placeholder="adoptionDrive2026">
+                </div>
+                <div class="form-text">Past event cards will show an Instagram explore button for this tag.</div>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label fw-semibold">Description <span class="text-danger">*</span></label>
+                <textarea class="form-control rounded-3" name="description" rows="5" required
+                    placeholder="Describe the event — what to expect, how to participate...">{{ event.description if event else '' }}</textarea>
+            </div>
+
+            <div class="col-12">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="is_published" name="is_published" {% if not
+                        event or event.is_published %}checked{% endif %}>
+                    <label class="form-check-label" for="is_published">Published (visible to public)</label>
+                </div>
+            </div>
+
+            <div class="col-12 d-flex gap-3 justify-content-end">
+                <a href="{{ url_for('main.admin_events') }}" class="btn btn-outline-secondary rounded-pill px-4">
+                    Cancel
+                </a>
+                <button type="submit" class="btn btn-primary rounded-pill px-5 fw-semibold">
+                    <i class="fas fa-save me-2"></i>{{ 'Update Event' if event else 'Create Event' }}
+                </button>
+            </div>
+
+        </div>
+    </form>
+</div>
+{% endblock %}

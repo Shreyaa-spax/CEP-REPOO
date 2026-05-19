@@ -1,0 +1,80 @@
+{% extends "public_layout.html" %}
+
+{% block title %}How We Work | SSO NGO{% endblock %}
+
+{% block content %}
+<header class="masthead bg-primary text-white text-center py-5" style="padding-top: 124px !important;">
+    <div class="container px-4 px-lg-5">
+        <h1 class="font-weight-bold mb-3 display-5"><i class="fas fa-search-plus text-warning me-2"></i> Our Process
+        </h1>
+        <p class="lead mb-0">Transparency is a core value. Here's exactly what happens behind the scenes.</p>
+    </div>
+</header>
+
+<section class="page-section bg-light py-5">
+    <div class="container px-4 px-lg-5 mt-4">
+
+        <!-- Scenario 1 -->
+        <div class="row gx-5 align-items-center mb-5 hover-lift">
+            <div class="col-lg-6 order-lg-2 mb-4 mb-lg-0">
+                <div class="bg-white p-5 rounded-4 shadow-sm border-start border-primary border-5">
+                    <h3 class="fw-bold text-secondary mb-3">When a distressed animal is reported to our hotline...</h3>
+                    <ol class="list-group list-group-numbered list-group-flush fs-6">
+                        <li class="list-group-item bg-transparent border-0 px-0 text-muted">A trained dispatcher logs
+                            the exact location, condition, and takes photo evidence via WhatsApp.</li>
+                        <li class="list-group-item bg-transparent border-0 px-0 text-muted">Our specialized veterinary
+                            ambulance is dispatched immediately (average response < 30 mins for severe trauma).</li>
+                        <li class="list-group-item bg-transparent border-0 px-0 text-muted">The animal is safely
+                            captured using humane netting and sedatives if panicked.</li>
+                        <li class="list-group-item bg-transparent border-0 px-0 text-muted">Emergency fluid therapy
+                            begins directly inside the moving ambulance en route to the sanctuary surgery wing.</li>
+                    </ol>
+                </div>
+            </div>
+            <div class="col-lg-6 order-lg-1 text-center">
+                <i class="fas fa-ambulance fa-10x text-danger opacity-50 drop-shadow"></i>
+            </div>
+        </div>
+
+        <hr class="divider opacity-100 bg-secondary mx-auto mb-5" style="width: 100px; height: 3px;">
+
+        <!-- Scenario 2 -->
+        <div class="row gx-5 align-items-center mt-5 hover-lift">
+            <div class="col-lg-6 mb-4 mb-lg-0">
+                <div class="bg-white p-5 rounded-4 shadow-sm border-start border-success border-5">
+                    <h3 class="fw-bold text-secondary mb-3">When an injured animal arrives at the sanctuary...</h3>
+                    <ul class="list-group list-group-flush fs-6">
+                        <li class="list-group-item bg-transparent border-0 px-0 py-2"><i
+                                class="fas fa-check-circle text-success me-2"></i><strong>Triage & Diagnostics:</strong>
+                            Full body x-rays and blood panels are drawn immediately to assess internal damage or
+                            infections.</li>
+                        <li class="list-group-item bg-transparent border-0 px-0 py-2"><i
+                                class="fas fa-check-circle text-success me-2"></i><strong>Surgical
+                                Intervention:</strong> If bones are fractured, our in-house orthopedic surgeons operate
+                            instantly. Wounds are debrided and stitched.</li>
+                        <li class="list-group-item bg-transparent border-0 px-0 py-2"><i
+                                class="fas fa-check-circle text-success me-2"></i><strong>Quarantine &
+                                Recovery:</strong> The animal spends 14-21 days in our isolated infectious disease ward
+                            to prevent parvo/distemper spread while heavily medicated.</li>
+                        <li class="list-group-item bg-transparent border-0 px-0 py-2"><i
+                                class="fas fa-check-circle text-success me-2"></i><strong>Rehabilitation:</strong> Moved
+                            to the open sanctuary for physiotherapy, socialization, vaccination, and sterilization.
+                            Added to the Virtual Adoption catalog!</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-lg-6 text-center">
+                <i class="fas fa-hospital fa-10x text-success opacity-50 drop-shadow"></i>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<!-- Custom Drop Shadow utility for icons -->
+<style>
+    .drop-shadow {
+        filter: drop-shadow(0px 5px 10px rgba(0, 0, 0, 0.15));
+    }
+</style>
+{% endblock %}

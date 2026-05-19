@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visit Certificate – {{ school_name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;0,700;1,400;1,700&family=Lora:ital,wght@0,400;0,600;1,400&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            background: #2a1a08;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: 'Lora', serif;
+        }
+        
+        .cert {
+            width: 700px;
+            height: 1000px;
+            position: relative;
+            overflow: hidden;
+            background: #f8f5ee;
+        }
+        /* Teal+terracotta color scheme */
+        
+         :root {
+            --teal: #1e6b6b;
+            --teal-light: #2e8b8b;
+            --terracotta: #c06040;
+            --terracotta-light: #e07050;
+            --cream: #f8f5ee;
+            --dark: #1a1208;
+            --mid: #3a2a18;
+        }
+        /* Left teal column */
+        
+        .left-column {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 85px;
+            background: linear-gradient(180deg, #1e6b6b 0%, #155050 50%, #1e6b6b 100%);
+            z-index: 3;
+        }
+        /* Left column vertical text */
+        
+        .left-text {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateX(0) translateY(-50%) rotate(-90deg);
+            white-space: nowrap;
+            font-family: 'Cinzel', serif;
+            font-size: 9px;
+            letter-spacing: 4px;
+            color: rgba(255, 255, 255, 0.55);
+            text-transform: uppercase;
+            transform-origin: left center;
+            left: 55px;
+        }
+        /* Left decorative elements */
+        
+        .left-diamond-row {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 85px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            z-index: 4;
+        }
+        
+        .ldiamond {
+            width: 8px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.25);
+            transform: rotate(45deg);
+        }
+        
+        .ldiamond.accent {
+            background: #c06040;
+            width: 10px;
+            height: 10px;
+        }
+        /* Right accent strip */
+        
+        .right-strip {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 16px;
+            background: linear-gradient(180deg, #c06040, #e07050 50%, #c06040);
+            z-index: 3;
+        }
+        /* Top arch */
+        
+        .top-arch {
+            position: absolute;
+            top: 0;
+            left: 85px;
+            right: 16px;
+            height: 200px;
+            overflow: hidden;
+            z-index: 2;
+        }
+        
+        .top-arch svg {
+            width: 100%;
+            height: 100%;
+        }
+        /* Bottom footer */
+        
+        .bottom-bar {
+            position: absolute;
+            bottom: 0;
+            left: 85px;
+            right: 16px;
+            height: 90px;
+            background: linear-gradient(90deg, #1e6b6b, #155050);
+            z-index: 2;
+        }
+        
+        .bottom-top-line {
+            position: absolute;
+            bottom: 88px;
+            left: 85px;
+            right: 16px;
+            height: 4px;
+            background: linear-gradient(90deg, #c06040, #e07050, #c06040);
+            z-index: 3;
+        }
+        /* Geometric accent top-right corner of content area */
+        
+        .geo-corner {
+            position: absolute;
+            top: 195px;
+            right: 30px;
+            z-index: 5;
+        }
+        /* Inner border of content area */
+        
+        .content-frame {
+            position: absolute;
+            top: 196px;
+            left: 97px;
+            right: 28px;
+            bottom: 96px;
+            border: 1px solid rgba(30, 107, 107, 0.25);
+            z-index: 1;
+        }
+        /* Main content area */
+        
+        .content {
+            position: absolute;
+            top: 200px;
+            left: 100px;
+            right: 30px;
+            bottom: 95px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 40px;
+            text-align: center;
+            z-index: 5;
+        }
+        
+        .header-org {
+            font-family: 'Cinzel', serif;
+            font-size: 9px;
+            letter-spacing: 3px;
+            color: #1e6b6b;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+        
+        .cert-title {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 40px;
+            color: #1a1208;
+            line-height: 1.15;
+            margin-bottom: 4px;
+        }
+        
+        .cert-subtitle {
+            font-family: 'Lora', serif;
+            font-style: italic;
+            font-size: 15px;
+            color: #c06040;
+            letter-spacing: 2px;
+            margin-bottom: 18px;
+        }
+        
+        .teal-rule {
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #1e6b6b 20%, #2e8b8b 50%, #1e6b6b 80%, transparent);
+            margin-bottom: 16px;
+        }
+        
+        .presented-to {
+            font-family: 'Lora', serif;
+            font-style: italic;
+            font-size: 14px;
+            color: #6a5a40;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+        
+        .school-name {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 42px;
+            font-weight: 700;
+            color: #1a1208;
+            line-height: 1.1;
+            margin-bottom: 6px;
+        }
+        
+        .name-dec {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        
+        .nd-line {
+            width: 90px;
+            height: 1.5px;
+            background: #c06040;
+        }
+        
+        .nd-dot {
+            width: 6px;
+            height: 6px;
+            background: #c06040;
+            border-radius: 50%;
+        }
+        
+        .body-text {
+            font-family: 'Lora', serif;
+            font-size: 14.5px;
+            color: #2a2018;
+            line-height: 1.9;
+            margin-bottom: 18px;
+            max-width: 430px;
+        }
+        /* Info grid */
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        
+        .info-cell {
+            background: rgba(30, 107, 107, 0.07);
+            border-left: 3px solid #1e6b6b;
+            padding: 10px 14px;
+            text-align: left;
+        }
+        
+        .info-cell.terra {
+            background: rgba(192, 96, 64, 0.07);
+            border-left-color: #c06040;
+        }
+        
+        .info-label {
+            font-family: 'Cinzel', serif;
+            font-size: 7.5px;
+            letter-spacing: 2px;
+            color: #1e6b6b;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
+        
+        .info-cell.terra .info-label {
+            color: #c06040;
+        }
+        
+        .info-value {
+            font-family: 'Lora', serif;
+            font-size: 15px;
+            color: #1a1208;
+            font-style: italic;
+        }
+        /* Honor statement */
+        
+        .honor-box {
+            border: 1px solid rgba(30, 107, 107, 0.3);
+            padding: 12px 22px;
+            margin-bottom: 18px;
+            background: rgba(30, 107, 107, 0.04);
+        }
+        
+        .honor-text {
+            font-family: 'Bodoni Moda', serif;
+            font-style: italic;
+            font-size: 13px;
+            color: #1e6b6b;
+            line-height: 1.7;
+        }
+        /* Signature */
+        
+        .sig-row {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+        }
+        
+        .sig-block {
+            text-align: center;
+        }
+
+        .sig-art {
+            height: 76px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            margin: 0 auto -8px;
+        }
+
+        .sig-art img {
+            display: block;
+            max-width: 180px;
+            max-height: 68px;
+            object-fit: contain;
+        }
+
+        .sig-art.stamp img {
+            max-width: 94px;
+            max-height: 94px;
+            opacity: 0.92;
+        }
+        
+        .sig-line {
+            width: 110px;
+            height: 1px;
+            background: #1e6b6b;
+            margin: 0 auto 5px;
+        }
+        
+        .sig-role {
+            font-family: 'Cinzel', serif;
+            font-size: 7.5px;
+            letter-spacing: 1.5px;
+            color: #1e6b6b;
+            text-transform: uppercase;
+        }
+        /* Bottom bar content */
+        
+        .bottom-content {
+            position: absolute;
+            bottom: 0;
+            left: 85px;
+            right: 16px;
+            height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+            z-index: 4;
+        }
+        
+        .bottom-org {
+            font-family: 'Lora', serif;
+            font-style: italic;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .bottom-cert-id {
+            font-family: 'Cinzel', serif;
+            font-size: 8px;
+            letter-spacing: 2px;
+            color: rgba(192, 150, 100, 0.8);
+            text-transform: uppercase;
+        }
+        /* Compass rose left column decoration */
+        
+        .compass {
+            position: absolute;
+            top: 50px;
+            left: 0;
+            width: 85px;
+            display: flex;
+            justify-content: center;
+            z-index: 5;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="cert">
+        <!-- Structural elements -->
+        <div class="left-column">
+            <div class="left-diamond-row">
+                <div class="ldiamond"></div>
+                <div class="ldiamond"></div>
+                <div class="ldiamond accent"></div>
+                <div class="ldiamond"></div>
+                <div class="ldiamond"></div>
+                <div class="ldiamond"></div>
+                <div class="ldiamond accent"></div>
+                <div class="ldiamond"></div>
+                <div class="ldiamond"></div>
+            </div>
+        </div>
+        <div class="right-strip"></div>
+        <div class="bottom-top-line"></div>
+
+        <!-- Top arch -->
+        <div class="top-arch">
+            <svg viewBox="0 0 599 200" fill="none" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="599" height="200" fill="#1e6b6b"/>
+      <path d="M0 160 Q150 200 299.5 185 Q449 170 599 160 L599 200 L0 200 Z" fill="#155050"/>
+      <path d="M0 170 Q150 205 299.5 192 Q449 178 599 170" stroke="#c06040" stroke-width="3" fill="none"/>
+      <!-- Geometric pattern top -->
+      <line x1="0" y1="30" x2="599" y2="30" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+      <!-- Central medallion -->
+      <circle cx="299.5" cy="90" r="55" fill="rgba(21,80,80,0.8)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+      <circle cx="299.5" cy="90" r="46" fill="none" stroke="rgba(192,96,64,0.5)" stroke-width="1"/>
+      <text x="299.5" y="78" text-anchor="middle" font-family="Cinzel,serif" font-size="8" fill="rgba(255,255,255,0.7)" letter-spacing="3">SSO NGO</text>
+      <text x="299.5" y="96" text-anchor="middle" font-family="serif" font-size="28" fill="rgba(255,255,255,0.85)">🏫</text>
+      <text x="299.5" y="115" text-anchor="middle" font-family="Cinzel,serif" font-size="7" fill="rgba(192,150,100,0.8)" letter-spacing="2">EDUCATION VISIT</text>
+      <!-- Corner deco -->
+      <path d="M30 0 L30 30 L60 30" stroke="rgba(255,255,255,0.25)" stroke-width="1.5" fill="none"/>
+      <path d="M569 0 L569 30 L539 30" stroke="rgba(255,255,255,0.25)" stroke-width="1.5" fill="none"/>
+    </svg>
+        </div>
+
+        <!-- Content frame -->
+        <div class="content-frame"></div>
+
+        <!-- Bottom bar -->
+        <div class="bottom-bar"></div>
+        <div class="bottom-content">
+            <div class="bottom-org">Save Speechless Organization</div>
+            <div class="bottom-cert-id">Cert ID: {{ certificate_id }}</div>
+        </div>
+
+        <!-- Main content -->
+        <div class="content">
+            <div class="header-org">SSO · Save Speechless Organization</div>
+
+            <div class="cert-title">Certificate of<br>Participation</div>
+            <div class="cert-subtitle">Educational Visit</div>
+
+            <div class="teal-rule"></div>
+
+            <div class="presented-to">This certificate is presented in honour of</div>
+            <div class="school-name">{{ school_name }}</div>
+            <div class="name-dec">
+                <div class="nd-line"></div>
+                <div class="nd-dot"></div>
+                <div class="nd-line"></div>
+            </div>
+
+            <p class="body-text">
+                For visiting our sanctuary and engaging with our mission to rescue, rehabilitate, and rehome animals in need. Your visit inspires compassion and spreads awareness among the next generation of animal advocates.
+            </p>
+
+            <div class="info-grid">
+                <div class="info-cell">
+                    <div class="info-label">School / Organisation</div>
+                    <div class="info-value">{{ school_name }}</div>
+                </div>
+                <div class="info-cell terra">
+                    <div class="info-label">Visit Date</div>
+                    <div class="info-value">{{ visit_date }}</div>
+                </div>
+                <div class="info-cell terra">
+                    <div class="info-label">Contact</div>
+                    <div class="info-value">{{ contact_email }}</div>
+                </div>
+                <div class="info-cell">
+                    <div class="info-label">Status</div>
+                    <div class="info-value" style="color:#1e6b6b">Completed ✓</div>
+                </div>
+            </div>
+
+            <div class="honor-box">
+                <div class="honor-text">
+                    "Every child who visits our sanctuary carries a piece of our animals' stories — and together, we build a more compassionate world."
+                </div>
+            </div>
+
+        </div>
+    </div>
+</body>
+
+</html>

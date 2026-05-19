@@ -1,0 +1,88 @@
+{% extends "admin_layout.html" %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('main.campaigns') }}" class="text-decoration-none"><i class="fas fa-arrow-left"></i> Back to
+        Campaigns</a>
+</div>
+
+<div class="card shadow border-0 mx-auto" style="max-width: 800px;">
+    <div class="card-header bg-white py-3">
+        <h4 class="m-0 font-weight-bold text-primary">Create New Campaign</h4>
+    </div>
+    <div class="card-body p-4">
+        <form method="POST" action="" enctype="multipart/form-data">
+            {{ form.hidden_tag() }}
+            <div class="row">
+                <div class="col-md-8 mb-3">
+                    {{ form.title.label(class="form-label fw-bold") }}
+                    {% if form.title.errors %}
+                    {{ form.title(class="form-control is-invalid") }}
+                    <div class="invalid-feedback">
+                        {% for error in form.title.errors %}<span>{{ error }}</span>{% endfor %}
+                    </div>
+                    {% else %}
+                    {{ form.title(class="form-control") }}
+                    {% endif %}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.category.label(class="form-label fw-bold") }}
+                    {% if form.category.errors %}
+                    {{ form.category(class="form-control is-invalid", placeholder="e.g. Water") }}
+                    {% else %}
+                    {{ form.category(class="form-control", placeholder="e.g. Water") }}
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="mb-3">
+                {{ form.description.label(class="form-label fw-bold") }}
+                {% if form.description.errors %}
+                {{ form.description(class="form-control is-invalid", rows="4") }}
+                {% else %}
+                {{ form.description(class="form-control", rows="4") }}
+                {% endif %}
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    {{ form.target_amount.label(class="form-label fw-bold") }}
+                    <div class="input-group">
+                        <span class="input-group-text">₹</span>
+                        {% if form.target_amount.errors %}
+                        {{ form.target_amount(class="form-control is-invalid") }}
+                        <div class="invalid-feedback">
+                            {% for error in form.target_amount.errors %}<span>{{ error }}</span>{% endfor %}
+                        </div>
+                        {% else %}
+                        {{ form.target_amount(class="form-control") }}
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.deadline.label(class="form-label fw-bold") }}
+                    {% if form.deadline.errors %}
+                    {{ form.deadline(class="form-control is-invalid", type="date") }}
+                    {% else %}
+                    {{ form.deadline(class="form-control", type="date") }}
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="mb-4">
+                {{ form.image.label(class="form-label fw-bold") }}
+                {{ form.image(class="form-control") }}
+                {% if form.image.errors %}
+                <div class="invalid-feedback d-block">
+                    {% for error in form.image.errors %}<span>{{ error }}</span>{% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                {{ form.submit(class="btn btn-primary px-4") }}
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

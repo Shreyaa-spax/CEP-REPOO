@@ -1,0 +1,194 @@
+{% extends "public_layout.html" %}
+
+{% block title %}Sponsor {{ animal.name }} | SSO NGO{% endblock %}
+
+{% block content %}
+<header class="masthead bg-success text-white text-center py-5" style="padding-top: 124px !important;">
+    <div class="container px-4 px-lg-5">
+        <h1 class="font-weight-bold mb-3 display-5">Sponsor {{ animal.name }}</h1>
+        <p class="lead mb-0">Become a monthly hero for {{ animal.name }}</p>
+    </div>
+</header>
+
+<section class="page-section bg-light py-5">
+    <div class="container px-4 px-lg-5">
+        <div class="mb-4">
+            <a href="{{ url_for('main.public_adoption') }}" class="text-decoration-none fw-bold text-success"><i
+                    class="fas fa-arrow-left"></i> Back to Virtual Adoption Directory</a>
+        </div>
+
+        <div class="row justify-content-center">
+            <!-- Animal Summary Card -->
+            <div class="col-lg-4 mb-4">
+                <div class="card shadow border-0 h-100 hover-lift">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="m-0 font-weight-bold text-success text-uppercase">Adoption Profile</h6>
+                    </div>
+                    {% if animal.image_file %}
+                    <img src="{{ url_for('main.serve_file', file_id=animal.image_file) }}" class="card-img-top"
+                        style="height: 250px; object-fit: cover;" alt="{{ animal.name }}">
+                    {% else %}
+                    <div class="bg-gray-200 d-flex align-items-center justify-content-center text-muted"
+                        style="height: 250px; background-color: #e9ecef;">
+                        <i class="fas fa-paw fa-4x opacity-25"></i>
+                    </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <h4 class="small font-weight-bold" id="dynamic-cost-title">Monthly Sponsorship Needed<span
+                                class="float-end text-success fw-bold fs-5" id="dynamic-cost-value">₹{{
+                                "%.2f"|format(animal.monthly_cost) }}</span></h4>
+                        <hr>
+                        <p class="text-muted small mt-3">{{ animal.description }}</p>
+                        {% if animal.medical_history %}
+                        <h6 class="small fw-bold text-secondary mt-3">Medical History:</h6>
+                        <p class="text-muted small">{{ animal.medical_history }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sponsorship Form -->
+            <div class="col-lg-8 mb-4">
+                <div class="card shadow border-0 h-100">
+                    <div class="card-header bg-primary py-3">
+                        <h6 class="m-0 font-weight-bold text-white text-uppercase">Your Details</h6>
+                    </div>
+                    <div class="card-body p-4 p-md-5">
+                        <form method="POST" action="">
+                            {{ form.hidden_tag() }}
+
+                            <div class="mb-4">
+                                {{ form.name.label(class="form-label fw-bold text-secondary") }}
+                                {% if form.name.errors %}
+                                {{ form.name(class="form-control form-control-lg is-invalid shadow-sm") }}
+                                <div class="invalid-feedback">
+                                    {% for error in form.name.errors %}<span>{{ error }}</span>{% endfor %}
+                                </div>
+                                {% else %}
+                                {{ form.name(class="form-control form-control-lg shadow-sm") }}
+                                {% endif %}
+                                <div class="form-text text-muted mt-2">The name to be displayed publicly as the hero
+                                    sponsor on {{ animal.name }}'s card.</div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-4">
+                                    {{ form.email.label(class="form-label fw-bold text-secondary") }}
+                                    {% if form.email.errors %}
+                                    {{ form.email(class="form-control form-control-lg is-invalid shadow-sm") }}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.email.errors %}<span>{{ error }}</span>{% endfor %}
+                                    </div>
+                                    {% else %}
+                                    {{ form.email(class="form-control form-control-lg shadow-sm") }}
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-6 mb-4">
+                                    {{ form.phone.label(class="form-label fw-bold text-secondary") }}
+                                    {% if form.phone.errors %}
+                                    {{ form.phone(class="form-control form-control-lg is-invalid shadow-sm") }}
+                                    {% else %}
+                                    {{ form.phone(class="form-control form-control-lg shadow-sm") }}
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="row">
+                                <div class="col-md-6 mb-4">
+                                    {{ form.start_date.label(class="form-label fw-bold text-secondary") }}
+                                    {{ form.start_date(class="form-control form-control-lg shadow-sm", type="date") }}
+                                </div>
+                                <div class="col-md-6 mb-4">
+                                    {{ form.period.label(class="form-label fw-bold text-secondary") }}
+                                    {{ form.period(class="form-select form-select-lg shadow-sm") }}
+                                </div>
+                            </div>
+
+                            <div class="bg-light p-4 rounded border-start border-primary border-4 mt-2 mb-4 shadow-sm">
+                                <p class="text-secondary small mb-0 fw-500" id="dynamic-commitment-text">
+                                    By clicking complete sponsorship below, you are committing to the monthly financial
+                                    support of <strong id="dynamic-commitment-value" class="text-primary">₹{{
+                                        "%.2f"|format(animal.monthly_cost) }}</strong> for {{ animal.name }}. The SSO
+                                    team will
+                                    coordinate payment collection offline based on your provided contact details.
+                                </p>
+                            </div>
+
+                            <div class="d-grid gap-2 mt-5">
+                                {{ form.submit(class="btn btn-primary btn-lg rounded-pill fw-bold py-3 shadow hover-lift
+                                text-uppercase", value="Complete Sponsorship") }}
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const periodSelect = document.getElementById('period');
+        const costTitle = document.getElementById('dynamic-cost-title');
+        const costValue = document.getElementById('dynamic-cost-value');
+        const commitmentText = document.getElementById('dynamic-commitment-text');
+        const commitmentValue = document.getElementById('dynamic-commitment-value');
+
+        // Base monthly cost passed from Jinja template
+        const baseMonthlyCost = parseFloat("{{ animal.monthly_cost }}");
+        const dailyRate = baseMonthlyCost / 30.0;
+
+        function updateCosts() {
+            const days = parseInt(periodSelect.value);
+            let totalCost = 0;
+            let timeText = "";
+            let titleText = "";
+
+            if (days === 1) {
+                totalCost = dailyRate * 1;
+                timeText = "daily";
+                titleText = "Daily Support Needed";
+            } else if (days === 7) {
+                totalCost = dailyRate * 7;
+                timeText = "weekly";
+                titleText = "Weekly Support Needed";
+            } else if (days === 30) {
+                totalCost = baseMonthlyCost;
+                timeText = "monthly";
+                titleText = "Monthly Support Needed";
+            } else if (days === 365) {
+                totalCost = baseMonthlyCost * 12;
+                timeText = "yearly";
+                titleText = "Yearly Support Needed";
+            }
+
+            // Format to 2 decimal places
+            const formattedCost = totalCost.toFixed(2);
+
+            // Update Title and top span
+            costTitle.childNodes[0].nodeValue = titleText + " ";
+            costValue.innerText = "₹" + formattedCost;
+
+            // Update bottom commitment text
+            if (commitmentValue) {
+                commitmentValue.innerText = "₹" + formattedCost;
+            }
+            if (commitmentText) {
+                commitmentText.innerHTML = `By clicking complete sponsorship below, you are committing to the ${timeText} financial support of <strong class="text-primary fs-6">₹${formattedCost}</strong> for {{ animal.name }}. The SSO team will coordinate payment collection offline based on your provided contact details.`;
+            }
+        }
+
+        // Listen for dropdown changes
+        if (periodSelect) {
+            periodSelect.addEventListener('change', updateCosts);
+            // Run once on load to ensure sync
+            updateCosts();
+        }
+    });
+</script>
+{% endblock %}

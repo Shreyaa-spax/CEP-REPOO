@@ -1,0 +1,26 @@
+Flask==3.0.0
+Flask-SQLAlchemy==3.1.1
+Flask-Bcrypt==1.0.1
+Flask-Login==0.6.3
+Flask-WTF==1.2.1
+WTForms==3.1.1
+python-dotenv==1.0.0
+email-validator==2.1.0.post1
+qrcode[pil]==7.4.2
+itsdangerous==2.2.0
+playwright==1.58.0
+APScheduler==3.10.4
+requests==2.31.0
+PyPDF2==3.0.1
+SQLAlchemy==2.0.45
+reportlab==4.4.7
+Werkzeug==3.0.1
+xhtml2pdf==0.2.17
+gunicorn==21.2.0
+
+# Production dependencies
+psycopg2-binary==2.9.9
+Flask-Talisman==1.1.0
+Flask-Limiter==3.5.0
+cloudinary==1.40.0
+pyotp==2.9.0

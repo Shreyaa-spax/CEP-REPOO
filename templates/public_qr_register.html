@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} — SSO NGO</title>
+    <meta name="description" content="Register a stray animal by filling in the form below. Your information helps the NGO track and care for street animals.">
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+
+        body {
+            background: linear-gradient(135deg, #0f0c29 0%, #1a1a4e 50%, #24243e 100%);
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+        }
+
+        .hero-banner {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 50%, #7c3aed 100%);
+            padding: 40px 24px 32px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-banner::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        .hero-banner .paw-icon {
+            width: 72px;
+            height: 72px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: white;
+            margin-bottom: 16px;
+            backdrop-filter: blur(8px);
+            border: 2px solid rgba(255,255,255,0.25);
+        }
+
+        .hero-banner h1 { color: white; font-size: 1.8rem; font-weight: 800; margin: 0 0 8px; }
+        .hero-banner p { color: rgba(255,255,255,0.8); margin: 0; font-size: 0.95rem; }
+
+        .form-card {
+            background: white;
+            border-radius: 24px 24px 0 0;
+            margin-top: -20px;
+            padding: 28px 24px;
+            min-height: calc(100vh - 180px);
+            position: relative;
+        }
+
+        .section-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #6366f1;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(to right, #e0e7ff, transparent);
+        }
+
+        .form-control, .form-select {
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 12px 16px;
+            font-size: 0.95rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 4px rgba(99,102,241,0.12);
+            outline: none;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #374151;
+            font-size: 0.9rem;
+            margin-bottom: 6px;
+        }
+
+        .required-star { color: #ef4444; }
+
+        .phone-input-wrapper {
+            position: relative;
+        }
+
+        .phone-prefix {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-weight: 600;
+            color: #6366f1;
+            font-size: 0.95rem;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .phone-input-wrapper input {
+            padding-left: 48px;
+        }
+
+        .img-preview-box {
+            border: 2px dashed #c7d2fe;
+            border-radius: 16px;
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #f5f3ff;
+        }
+
+        .img-preview-box:hover { border-color: #6366f1; background: #eef2ff; }
+
+        .img-preview-box img {
+            max-height: 200px;
+            border-radius: 12px;
+            object-fit: cover;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            border: none;
+            border-radius: 14px;
+            padding: 16px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: white;
+            width: 100%;
+            letter-spacing: 0.3px;
+            box-shadow: 0 8px 25px rgba(99,102,241,0.4);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(99,102,241,0.5);
+            color: white;
+        }
+
+        .btn-submit:active { transform: translateY(0); }
+
+        .alert-error {
+            background: #fef2f2;
+            border: 1px solid #fca5a5;
+            border-radius: 12px;
+            color: #991b1b;
+            padding: 14px 16px;
+            font-size: 0.9rem;
+        }
+
+        .privacy-note {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 0.8rem;
+            color: #166534;
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+        }
+
+        .spinner-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15,12,41,0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            backdrop-filter: blur(4px);
+        }
+
+        .spinner-overlay.active { display: flex; }
+
+        .spinner-card {
+            background: white;
+            border-radius: 20px;
+            padding: 36px;
+            text-align: center;
+            box-shadow: 0 24px 64px rgba(0,0,0,0.2);
+        }
+
+        @media (max-width: 480px) {
+            .hero-banner { padding: 32px 20px 28px; }
+            .form-card { padding: 24px 18px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Hero Banner -->
+<div class="hero-banner">
+    <div class="paw-icon"><i class="fas fa-paw"></i></div>
+    <h1>Register Street Animal</h1>
+    <p>Spotted a stray? Fill in the details below — your info helps<br>the SSO NGO rescue team track & care for this animal.</p>
+</div>
+
+<!-- Form Card -->
+<div class="form-card">
+    <div style="max-width: 520px; margin: 0 auto;">
+
+        <!-- Errors -->
+        {% if errors %}
+        <div class="alert-error mb-4">
+            <strong><i class="fas fa-exclamation-circle me-2"></i>Please fix the following:</strong>
+            <ul class="mb-0 mt-2 ps-3">
+                {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data" id="registerForm"
+              action="{{ url_for('main.public_qr_register', token=token) }}">
+
+            <!-- Animal Info -->
+            <div class="section-label"><i class="fas fa-dog"></i> Animal Information</div>
+
+            <div class="mb-3">
+                <label for="nameInput" class="form-label">Animal Name / Nickname <span class="required-star">*</span></label>
+                <input type="text" class="form-control" id="nameInput" name="name"
+                       placeholder="e.g. Kalu, Bhuri, Tiger…"
+                       value="{{ form_data.get('name', '') }}" required>
+            </div>
+
+            <div class="mb-3">
+                <label for="descInput" class="form-label">Description <span class="required-star">*</span></label>
+                <textarea class="form-control" id="descInput" name="description" rows="3"
+                          placeholder="Breed, colour, size, age estimate, overall condition…" required>{{ form_data.get('description', '') }}</textarea>
+            </div>
+
+            <div class="mb-3">
+                <label for="medInput" class="form-label">Medical / Injury Notes <span class="text-muted fw-normal">(optional)</span></label>
+                <textarea class="form-control" id="medInput" name="medical_history" rows="2"
+                          placeholder="Any visible injuries, illness, vaccinations you know about…">{{ form_data.get('medical_history', '') }}</textarea>
+            </div>
+
+            <div class="mb-4">
+                <label for="locInput" class="form-label"><i class="fas fa-map-pin me-1 text-primary"></i>Location Found <span class="text-muted fw-normal">(optional)</span></label>
+                <input type="text" class="form-control" id="locInput" name="location_found"
+                       placeholder="Street name, landmark, area…"
+                       value="{{ form_data.get('location_found', '') }}">
+            </div>
+
+            <!-- Photo -->
+            <div class="section-label"><i class="fas fa-camera"></i> Animal Photo</div>
+
+            <div class="mb-4">
+                <div class="img-preview-box" id="imgPreviewBox" onclick="document.getElementById('imgInput').click()">
+                    <img id="previewImg" src="" alt="Preview" class="d-none mb-2">
+                    <div id="imgPlaceholder">
+                        <i class="fas fa-camera-retro fa-2x text-indigo-400 mb-2" style="color:#818cf8;"></i>
+                        <p class="mb-0 text-muted small fw-semibold">Tap to add a photo</p>
+                        <p class="mb-0 text-muted" style="font-size:0.75rem;">JPG or PNG, max 5 MB</p>
+                    </div>
+                </div>
+                <input type="file" id="imgInput" name="image" accept="image/jpeg,image/png" class="d-none">
+            </div>
+
+            <!-- Contact -->
+            <div class="section-label"><i class="fas fa-user"></i> Finder Details</div>
+
+            <div class="mb-3">
+                <label for="finderNameInput" class="form-label">Your Name <span class="required-star">*</span></label>
+                <input type="text" class="form-control" id="finderNameInput" name="finder_name"
+                       placeholder="e.g. Rahul Patil"
+                       value="{{ form_data.get('finder_name', '') }}" required>
+            </div>
+
+            <div class="mb-3">
+                <label for="finderLocalityInput" class="form-label">Your Locality / Area <span class="required-star">*</span></label>
+                <input type="text" class="form-control" id="finderLocalityInput" name="finder_locality"
+                       placeholder="e.g. Kothrud, Pune"
+                       value="{{ form_data.get('finder_locality', '') }}" maxlength="200" required>
+            </div>
+
+            <div class="mb-3">
+                <label for="phoneInput" class="form-label">Your Phone Number <span class="required-star">*</span></label>
+                <div class="phone-input-wrapper">
+                    <span class="phone-prefix">+91</span>
+                    <input type="tel" class="form-control" id="phoneInput" name="finder_phone"
+                           placeholder="9876543210"
+                           pattern="[0-9]{10}"
+                           maxlength="10"
+                           value="{{ form_data.get('finder_phone', '') }}" required>
+                </div>
+                <div class="form-text">10-digit number without the country code.</div>
+            </div>
+
+            <div class="privacy-note mb-4">
+                <i class="fas fa-shield-alt mt-1 flex-shrink-0"></i>
+                <div>Your name, locality, and phone number are <strong>shared only with the NGO team</strong> so they can follow up with you. They will never be displayed publicly.</div>
+            </div>
+
+            <button type="submit" class="btn-submit" id="submitBtn">
+                <i class="fas fa-paw me-2"></i>Save & Register Animal
+            </button>
+
+            <p class="text-center text-muted small mt-3 mb-0">
+                Once saved, this QR code will permanently link to this animal's profile.
+            </p>
+        </form>
+    </div>
+</div>
+
+<!-- Saving Spinner -->
+<div class="spinner-overlay" id="spinnerOverlay">
+    <div class="spinner-card">
+        <div class="spinner-border text-primary mb-3" style="width:3rem;height:3rem;"></div>
+        <p class="fw-semibold mb-0" style="color:#374151;">Registering animal…</p>
+        <p class="text-muted small mt-1 mb-0">Please wait</p>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Image preview
+    const imgInput = document.getElementById('imgInput');
+    const previewImg = document.getElementById('previewImg');
+    const imgPlaceholder = document.getElementById('imgPlaceholder');
+
+    imgInput.addEventListener('change', function () {
+        const file = this.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                previewImg.src = e.target.result;
+                previewImg.classList.remove('d-none');
+                imgPlaceholder.classList.add('d-none');
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // Show spinner on submit
+    document.getElementById('registerForm').addEventListener('submit', function () {
+        document.getElementById('spinnerOverlay').classList.add('active');
+    });
+</script>
+</body>
+</html>

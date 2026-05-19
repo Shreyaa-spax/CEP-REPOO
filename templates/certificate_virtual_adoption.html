@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sponsorship Certificate – {{ sponsor_name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            background: #1c0e1e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: 'Crimson Pro', serif;
+        }
+        
+        .cert {
+            width: 700px;
+            height: 1000px;
+            position: relative;
+            overflow: hidden;
+            background: #fdf9f0;
+        }
+        /* Background botanical pattern */
+        
+        .bg-pattern {
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(ellipse at 15% 25%, rgba(120, 180, 100, 0.08) 0%, transparent 50%), radial-gradient(ellipse at 85% 75%, rgba(120, 180, 100, 0.08) 0%, transparent 50%), radial-gradient(ellipse at 50% 50%, rgba(200, 160, 80, 0.05) 0%, transparent 70%);
+        }
+        /* Top curved banner */
+        
+        .top-banner {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 180px;
+            overflow: hidden;
+        }
+        
+        .top-banner svg {
+            width: 100%;
+            height: 100%;
+        }
+        /* Decorative vine borders */
+        
+        .vine-left {
+            position: absolute;
+            left: 30px;
+            top: 170px;
+            bottom: 50px;
+            width: 40px;
+        }
+        
+        .vine-right {
+            position: absolute;
+            right: 30px;
+            top: 170px;
+            bottom: 50px;
+            width: 40px;
+            transform: scaleX(-1);
+        }
+        /* Outer frame */
+        
+        .frame-outer {
+            position: absolute;
+            inset: 16px;
+            border: 2px solid #5a8a40;
+            border-radius: 2px;
+        }
+        
+        .frame-inner {
+            position: absolute;
+            inset: 24px;
+            border: 1px solid rgba(90, 138, 64, 0.4);
+            border-radius: 1px;
+        }
+        /* Paw print watermark */
+        
+        .watermark-paw {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0.04;
+            font-size: 300px;
+            color: #5a8a40;
+            line-height: 1;
+            pointer-events: none;
+            user-select: none;
+        }
+        /* Content */
+        
+        .content {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 36px 80px 36px;
+            text-align: center;
+            z-index: 2;
+        }
+        
+        .org-name {
+            font-family: 'Cinzel', serif;
+            font-size: 10px;
+            letter-spacing: 3.5px;
+            color: #5a8a40;
+            text-transform: uppercase;
+            margin-top: 130px;
+            margin-bottom: 16px;
+            display: block;
+        }
+        
+        .cert-title {
+            font-family: 'GFS Didot', serif;
+            font-size: 42px;
+            color: #1a3010;
+            line-height: 1.15;
+            margin-bottom: 4px;
+            display: block;
+        }
+        
+        .cert-tagline {
+            font-family: 'Crimson Pro', serif;
+            font-style: italic;
+            font-size: 16px;
+            color: #5a8a40;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            display: block;
+        }
+        
+        .leaf-divider {
+            display: inline-block;
+            margin: 0 auto 20px auto;
+        }
+        
+        .leaf-line {
+            display: inline-block;
+            width: 70px;
+            height: 1px;
+            background: #5a8a40;
+            opacity: 0.6;
+            vertical-align: middle;
+        }
+        
+        .leaf-icon {
+            display: inline-block;
+            color: #5a8a40;
+            font-size: 16px;
+            margin: 0 10px;
+            vertical-align: middle;
+        }
+        
+        .this-certifies {
+            font-family: 'Crimson Pro', serif;
+            font-style: italic;
+            font-size: 15px;
+            color: #6a7a60;
+            letter-spacing: 1.5px;
+            margin-bottom: 10px;
+            display: block;
+        }
+        
+        .sponsor-name {
+            font-family: 'GFS Didot', serif;
+            font-size: 50px;
+            color: #1a3010;
+            line-height: 1.2;
+            margin-bottom: 10px;
+            display: block;
+        }
+        
+        .name-underline {
+            width: 280px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #5a8a40 20%, #8ac060 50%, #5a8a40 80%, transparent);
+            margin: 0 auto 18px auto;
+            display: block;
+        }
+        
+        .has-chosen {
+            font-family: 'Crimson Pro', serif;
+            font-style: italic;
+            font-size: 16px;
+            color: #4a6a38;
+            margin-bottom: 16px;
+            letter-spacing: 1px;
+            display: block;
+        }
+        /* Animal card */
+        
+        .animal-card {
+            background: linear-gradient(135deg, #1a3010, #2a5020);
+            border-radius: 4px;
+            padding: 20px 50px;
+            margin: 0 auto 18px auto;
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            min-width: 300px;
+        }
+        
+        .animal-card::before {
+            content: '🐾';
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 32px;
+            opacity: 0.2;
+        }
+        
+        .animal-card-label {
+            font-family: 'Cinzel', serif;
+            font-size: 10px;
+            letter-spacing: 3px;
+            color: #8ac060;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: block;
+        }
+        
+        .animal-name {
+            font-family: 'GFS Didot', serif;
+            font-size: 30px;
+            color: #ffffff;
+            font-style: italic;
+            display: block;
+            line-height: 1.2;
+        }
+        
+        .body-text {
+            font-family: 'Crimson Pro', serif;
+            font-size: 15.5px;
+            color: #2a3a25;
+            line-height: 1.9;
+            max-width: 460px;
+            margin: 0 auto 18px auto;
+            display: block;
+        }
+        /* Date ribbon */
+        
+        .date-ribbon {
+            display: inline-block;
+            border-top: 1px solid rgba(90, 138, 64, 0.4);
+            border-bottom: 1px solid rgba(90, 138, 64, 0.4);
+            padding: 10px 24px;
+            margin: 0 auto 24px auto;
+        }
+        
+        .date-label {
+            font-family: 'Cinzel', serif;
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: #5a8a40;
+            text-transform: uppercase;
+            display: inline-block;
+            margin-right: 12px;
+            vertical-align: middle;
+        }
+        
+        .date-value {
+            font-family: 'Crimson Pro', serif;
+            font-size: 16px;
+            color: #1a3010;
+            font-style: italic;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        /* Signature area */
+        
+        .sig-row {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        
+        .sig-block {
+            text-align: center;
+        }
+
+        .sig-art {
+            height: 74px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            margin: 0 auto -8px;
+        }
+
+        .sig-art img {
+            display: block;
+            max-width: 175px;
+            max-height: 68px;
+            object-fit: contain;
+        }
+
+        .sig-art.stamp img {
+            max-width: 96px;
+            max-height: 96px;
+            opacity: 0.92;
+        }
+        
+        .sig-rule {
+            width: 120px;
+            height: 1px;
+            background: #3a6030;
+            margin: 0 auto 5px;
+        }
+        
+        .sig-role {
+            font-family: 'Cinzel', serif;
+            font-size: 8px;
+            letter-spacing: 1.5px;
+            color: #5a8a40;
+            text-transform: uppercase;
+        }
+        /* Bottom cert number */
+        
+        .cert-num {
+            position: absolute;
+            bottom: 26px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Cinzel', serif;
+            font-size: 8.5px;
+            letter-spacing: 2px;
+            color: #5a8a40;
+            opacity: 0.6;
+            z-index: 3;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="cert">
+        <div class="bg-pattern"></div>
+        <div class="frame-outer"></div>
+        <div class="frame-inner"></div>
+        <div class="watermark-paw">🐾</div>
+
+        <!-- Top banner SVG -->
+        <div class="top-banner">
+            <svg viewBox="0 0 700 180" fill="none" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M0 0 L700 0 L700 140 Q350 180 0 140 Z" fill="#1a3010"/>
+      <path d="M0 0 L700 0 L700 130 Q350 165 0 130 Z" fill="#2a5020"/>
+      <!-- Decorative botanical lines -->
+      <path d="M0 90 Q175 110 350 95 Q525 80 700 90" stroke="#5a8a40" stroke-width="1" fill="none" opacity="0.5"/>
+      <path d="M0 100 Q175 122 350 107 Q525 92 700 100" stroke="#8ac060" stroke-width="0.5" fill="none" opacity="0.4"/>
+      <!-- Leaf motifs -->
+      <ellipse cx="120" cy="60" rx="30" ry="10" fill="rgba(90,138,64,0.3)" transform="rotate(-20 120 60)"/>
+      <ellipse cx="580" cy="60" rx="30" ry="10" fill="rgba(90,138,64,0.3)" transform="rotate(20 580 60)"/>
+      <!-- Top text area decoration -->
+      <circle cx="350" cy="50" r="35" fill="none" stroke="#8ac060" stroke-width="1" opacity="0.6"/>
+      <circle cx="350" cy="50" r="28" fill="rgba(138,192,96,0.15)"/>
+      <text x="350" y="44" text-anchor="middle" font-family="serif" font-size="22" fill="#8ac060">🐾</text>
+      <text x="350" y="62" text-anchor="middle" font-family="Cinzel,serif" font-size="7" fill="#a0d070" letter-spacing="2">VIRTUAL ADOPTION</text>
+    </svg>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+            <div class="org-name">SSO · Save Speechless Organization</div>
+            <div class="cert-title">Certificate of<br>Virtual Adoption</div>
+            <div class="cert-tagline">Animal Sponsorship</div>
+
+            <div class="leaf-divider">
+                <div class="leaf-line"></div>
+                <span class="leaf-icon">🌿</span>
+                <div class="leaf-line"></div>
+            </div>
+
+            <div class="this-certifies">This certificate joyfully certifies that</div>
+            <div class="sponsor-name">{{ sponsor_name }}</div>
+            <div class="name-underline"></div>
+
+            <div class="has-chosen">has chosen to become the proud virtual guardian of</div>
+
+            <div class="animal-card">
+                <div class="animal-card-label">Adopted Animal</div>
+                <div class="animal-name">{{ animal_name }}</div>
+            </div>
+
+            <p class="body-text">
+                Through this act of compassion, {{ sponsor_name }} pledges to cover the monthly care and medical expenses of {{ animal_name }}, ensuring a safe, warm, and loving life at our sanctuary.
+            </p>
+
+            <div class="date-ribbon">
+                <span class="date-label">Sponsorship began</span>
+                <span class="date-value">{{ start_date }}</span>
+            </div>
+
+            <div class="sig-row">
+                <div class="sig-block">
+                    <div class="sig-art stamp">
+                        <img src="{{ stamp_src or url_for('static', filename='img/stamp.png') }}" alt="SSO NGO stamp">
+                    </div>
+                    <div class="sig-rule"></div>
+                    <div class="sig-role">Animal Welfare Officer</div>
+                </div>
+                <div class="sig-block">
+                    <div class="sig-art signature">
+                        <img src="{{ director_sign_src or url_for('static', filename='img/director_sign.png') }}" alt="Director signature">
+                    </div>
+                    <div class="sig-rule"></div>
+                    <div class="sig-role">Director, SSO NGO</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="cert-num">SPONSORSHIP CERT · {{ certificate_id }}</div>
+    </div>
+</body>
+
+</html>

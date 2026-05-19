@@ -1,0 +1,105 @@
+{% extends "public_layout.html" %}
+
+{% block title %}Complete Donation to {{ campaign.title }} | SSO NGO{% endblock %}
+
+{% block content %}
+<header class="masthead bg-primary text-white text-center py-5" style="padding-top: 124px !important;">
+    <div class="container px-4 px-lg-5">
+        <h1 class="font-weight-bold mb-3 display-5">Step 2: Complete Your Pledge</h1>
+        <p class="lead mb-0">Please send ₹{{ "%.0f"|format(amount) }} using one of the methods below.</p>
+    </div>
+</header>
+
+<section class="page-section bg-light py-5">
+    <div class="container px-4 px-lg-5">
+        <div class="row justify-content-center">
+
+            <div class="col-lg-5 mb-4">
+                <div class="card shadow border-0 h-100">
+                    <div class="card-header bg-secondary py-3">
+                        <h6 class="m-0 font-weight-bold text-white text-uppercase text-center">Payment Methods</h6>
+                    </div>
+                    <div class="card-body p-4 text-center">
+                        <h4 class="fw-bold mb-4">Pay via UPI</h4>
+                        <img src="{{ qr_base64 }}" alt="UPI QR Code" class="img-fluid mb-3 shadow-sm rounded"
+                            style="max-width: 200px;">
+                        <p class="text-muted fw-bold mb-4">UPI ID: {{ config.UPI_ID }}</p>
+
+                        <hr class="my-4">
+
+                        <h4 class="fw-bold mb-3">Bank Transfer (NEFT/RTGS)</h4>
+                        <div class="text-start bg-light p-3 rounded border">
+                            <p class="mb-1"><strong>Account Name:</strong> {{ config.ACCOUNT_NAME }}</p>
+                            <p class="mb-1"><strong>Account No:</strong> {{ config.ACCOUNT_NO }}</p>
+                            <p class="mb-1"><strong>IFSC Code:</strong> {{ config.IFSC_CODE }}</p>
+                            <p class="mb-0"><strong>Bank:</strong> {{ config.BANK_NAME }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7 mb-4">
+                <div class="card shadow border-0 h-100">
+                    <div class="card-header bg-success py-3">
+                        <h6 class="m-0 font-weight-bold text-white text-uppercase">Verify Payment Details</h6>
+                    </div>
+                    <div class="card-body p-4 p-md-5">
+
+                        <div class="alert alert-info border-0 shadow-sm mb-4">
+                            <h5 class="alert-heading fw-bold"><i class="fas fa-info-circle"></i> Instructions</h5>
+                            <p class="mb-0 text-dark">Please transfer exactly <strong>₹{{ "%.0f"|format(amount)
+                                    }}</strong> using the details on the left. Once completed, select your method and
+                                enter the 12-digit transaction ID below. Our team will verify it within a few business
+                                hours.</p>
+                        </div>
+
+                        <form method="POST" action="">
+                            {{ form.hidden_tag() }}
+
+                            <div class="row mb-4">
+                                <div class="col-md-12 mb-3">
+                                    {{ form.payment_method.label(class="form-label fw-bold text-secondary") }}
+                                    {% if form.payment_method.errors %}
+                                    {{ form.payment_method(class="form-select is-invalid shadow-sm form-select-lg") }}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.payment_method.errors %}<span>{{ error }}</span>{% endfor
+                                        %}
+                                    </div>
+                                    {% else %}
+                                    {{ form.payment_method(class="form-select shadow-sm form-select-lg") }}
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-12 mb-3">
+                                    {{ form.payment_reference.label(class="form-label fw-bold text-secondary") }}
+                                    {% if form.payment_reference.errors %}
+                                    {{ form.payment_reference(class="form-control is-invalid shadow-sm form-control-lg",
+                                    placeholder="e.g. 118409321876") }}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.payment_reference.errors %}<span>{{ error }}</span>{%
+                                        endfor %}
+                                    </div>
+                                    {% else %}
+                                    {{ form.payment_reference(class="form-control shadow-sm form-control-lg",
+                                    placeholder="e.g. 118409321876") }}
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="d-grid gap-2 mt-4">
+                                {{ form.submit(class="btn btn-primary btn-lg rounded-pill fw-bold py-3 shadow hover-lift
+                                text-uppercase", value="Submit for Verification") }}
+                            </div>
+
+                            <div class="text-center mt-3">
+                                <a href="{{ url_for('main.public_record_donation', campaign_id=campaign.id) }}"
+                                    class="btn btn-outline-danger btn-sm rounded-pill">Cancel & Go Back</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+{% endblock %}

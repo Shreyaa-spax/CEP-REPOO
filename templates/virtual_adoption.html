@@ -1,0 +1,149 @@
+{% extends "admin_layout.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Virtual Adoption Program</h1>
+    <a href="{{ url_for('main.add_to_virtual_adoption') }}" class="btn btn-primary shadow-sm"><i
+            class="fas fa-plus fa-sm text-white-50"></i> Put Animal up for Adoption</a>
+</div>
+
+<!-- Search & Filter -->
+<div class="card shadow-sm border-0 mb-4 rounded-4">
+    <div class="card-body p-3 bg-light rounded-4">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <input type="text" id="searchInput" class="form-control shadow-sm border-0" placeholder="Search by animal name...">
+            </div>
+            <div class="col-md-4">
+                <select id="statusFilter" class="form-select shadow-sm border-0">
+                    <option value="all">All</option>
+                    <option value="sponsored">Sponsored</option>
+                    <option value="available">Available</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-secondary w-100 shadow-sm" onclick="document.getElementById('searchInput').value='';document.getElementById('statusFilter').value='all';filterCards();"><i class="fas fa-undo me-1"></i>Reset</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row" id="adoptionCards">
+    {% for animal in animals.items %}
+    <div class="col-lg-4 col-md-6 mb-4 adoption-card" data-name="{{ animal.name|lower }}" data-status="{{ 'sponsored' if animal.is_sponsored else 'available' }}">
+        <div class="card shadow h-100 border-0">
+            <!-- Image Display -->
+            {% if animal.image_file %}
+            <img src="{{ url_for('main.serve_file', file_id=animal.image_file) }}" class="card-img-top"
+                style="height: 200px; object-fit: cover;" alt="{{ animal.name }}">
+            {% else %}
+            <div class="bg-light d-flex align-items-center justify-content-center text-muted"
+                style="height: 200px; border-top-left-radius: 0.35rem; border-top-right-radius: 0.35rem;">
+                <i class="fas fa-paw fa-4x opacity-25"></i>
+            </div>
+            {% endif %}
+
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="card-title fw-bold m-0 text-primary">{{ animal.name }}</h5>
+                    {% if animal.is_sponsored %}
+                    <span class="badge bg-success">Sponsored</span>
+                    {% else %}
+                    <span class="badge bg-warning text-dark">Available</span>
+                    {% endif %}
+                </div>
+
+                <h6 class="card-subtitle mb-3 text-muted">₹{{ "%.2f"|format(animal.monthly_cost) }} / month</h6>
+
+                <p class="card-text text-truncate">{{ animal.description }}</p>
+
+                {% if animal.added_by %}
+                <div class="d-flex align-items-center gap-1 mb-2">
+                    <span class="badge rounded-pill text-bg-info" style="font-size:0.72rem;">
+                        <i class="fas fa-qrcode me-1"></i>QR • <i class="fas fa-phone ms-1 me-1"></i>{{ animal.added_by }}
+                    </span>
+                </div>
+                {% endif %}
+
+                {% if animal.is_sponsored and animal.sponsor %}
+                <div class="mt-3 p-2 bg-light rounded border-start border-success border-4">
+                    <small class="text-muted d-block fw-bold">Sponsored By:</small>
+                    <span class="text-dark d-block mb-1">{{ animal.sponsor.name }}</span>
+                    {% if animal.sponsorship_start_date and animal.sponsorship_end_date %}
+                    <small class="text-muted d-block" style="font-size: 0.75rem;">
+                        <i class="far fa-calendar-alt me-1"></i>
+                        {{ animal.sponsorship_start_date.strftime('%b %d, %Y') }} - {{
+                        animal.sponsorship_end_date.strftime('%b %d, %Y') }}
+                    </small>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                <a href="{{ url_for('main.edit_animal', animal_id=animal.id) }}"
+                    class="btn btn-sm btn-outline-secondary">Edit Details</a>
+                {% if not animal.is_sponsored %}
+                <a href="{{ url_for('main.sponsor_animal', animal_id=animal.id) }}" class="btn btn-sm btn-success">Mark
+                    Sponsored</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="alert alert-info border-0 shadow-sm text-center py-5">
+            <i class="fas fa-info-circle fa-2x mb-3 d-block"></i>
+            <h4>No animals added yet.</h4>
+            <p class="mb-0">Start by adding your first animal to the virtual adoption program.</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+<div class="d-flex justify-content-center mt-4">
+    {% set pagination = animals %}
+    {% if pagination.pages > 1 %}
+    <nav aria-label="Page navigation">
+        <ul class="pagination">
+            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                <a class="page-link"
+                    href="{{ url_for('main.virtual_adoption', page=pagination.prev_num) if pagination.has_prev else '#' }}">Previous</a>
+            </li>
+            {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+            {% if page_num %}
+            <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('main.virtual_adoption', page=page_num) }}">{{ page_num }}</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+            {% endfor %}
+            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                <a class="page-link"
+                    href="{{ url_for('main.virtual_adoption', page=pagination.next_num) if pagination.has_next else '#' }}">Next</a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+
+<script>
+function filterCards() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const status = document.getElementById('statusFilter').value.toLowerCase();
+    document.querySelectorAll('.adoption-card').forEach(card => {
+        const name = card.getAttribute('data-name') || '';
+        const cardStatus = card.getAttribute('data-status') || '';
+        const text = card.innerText.toLowerCase();
+        const matchSearch = !search || text.includes(search);
+        const matchStatus = status === 'all' || cardStatus === status;
+        card.style.display = (matchSearch && matchStatus) ? '' : 'none';
+    });
+}
+document.getElementById('searchInput').addEventListener('keyup', filterCards);
+document.getElementById('statusFilter').addEventListener('change', filterCards);
+setTimeout(function() { location.reload(); }, 60000);
+</script>
+{% endblock %}
