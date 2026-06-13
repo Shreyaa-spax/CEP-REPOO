@@ -1,11 +1,13 @@
+import os
+
 from flask import Flask
-from flask_sqlalchemy import SQLAlchemy
 from flask_bcrypt import Bcrypt
-from flask_login import LoginManager
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+from flask_login import LoginManager
+from flask_sqlalchemy import SQLAlchemy
+
 from config import Config
-import os
 
 db = SQLAlchemy()
 bcrypt = Bcrypt()
@@ -13,18 +15,22 @@ login_manager = LoginManager()
 login_manager.login_view = 'auth.login'
 login_manager.login_message_category = 'info'
 
-# Rate limiter — keyed by IP address
+# Rate limiter — keyed by IP address.
+# This in-memory backend is only correct when production runs a single
+# Gunicorn worker. If production later scales back to multiple workers,
+# switch to a shared backend such as Redis.
 limiter = Limiter(
     key_func=get_remote_address,
     default_limits=[],              # No global limit; limits applied per-route
-    storage_uri="memory://",        # Fine for single-instance; use Redis for multi-worker
+    storage_uri="memory://",        # Safe with a single worker; use Redis for multi-worker
 )
+
 
 def create_app(config_class=Config):
     app = Flask(__name__, template_folder='../templates', static_folder='../static')
     app.config.from_object(config_class)
 
-    IS_PRODUCTION = bool(os.environ.get('DATABASE_URI'))
+    is_production = bool(os.environ.get('DATABASE_URI'))
 
     # Ensure upload folder exists
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
@@ -34,10 +40,11 @@ def create_app(config_class=Config):
     login_manager.init_app(app)
     limiter.init_app(app)
 
-    # ── Security Headers (Flask-Talisman) ──────────────────────────────────────
+    # Security headers (Flask-Talisman)
     # Enforces HTTPS, sets CSP, HSTS, X-Frame-Options, etc.
-    if IS_PRODUCTION:
+    if is_production:
         from flask_talisman import Talisman
+
         Talisman(
             app,
             force_https=True,
@@ -88,9 +95,10 @@ def create_app(config_class=Config):
         )
         app.logger.info('[Security] Flask-Talisman HTTPS enforcement enabled.')
 
-    # ── Cloudinary init ────────────────────────────────────────────────────────
-    if IS_PRODUCTION and app.config.get('CLOUDINARY_CLOUD_NAME'):
+    # Cloudinary init
+    if is_production and app.config.get('CLOUDINARY_CLOUD_NAME'):
         import cloudinary
+
         cloudinary.config(
             cloud_name=app.config['CLOUDINARY_CLOUD_NAME'],
             api_key=app.config['CLOUDINARY_API_KEY'],
@@ -101,14 +109,13 @@ def create_app(config_class=Config):
 
     from app.auth import auth as auth_bp
     app.register_blueprint(auth_bp)
-    
+
     from app.routes import main as main_bp
     app.register_blueprint(main_bp)
 
     from app.developer import developer as developer_bp
     app.register_blueprint(developer_bp)
 
-    # ── Global template context ──────────────────────────────────────────────────────────
     @app.context_processor
     def inject_globals():
         """Inject site-wide variables available in every template."""
@@ -118,7 +125,6 @@ def create_app(config_class=Config):
             public_contact_phone=app.config.get('PUBLIC_CONTACT_PHONE', ''),
         )
 
-    # ── Instagram Scraper ───────────────────────────────────────────────────────
     # Scraping is handled exclusively via local_scraper_server.py + admin_scraper.html.
     # The hosted server does NOT run Playwright or any scheduled scrape job.
 
