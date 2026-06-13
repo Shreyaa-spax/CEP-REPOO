@@ -83,6 +83,8 @@ def get_file_url(reference: str | None) -> str:
     if not reference:
         return ""
 
+    reference = str(reference)
+
     # Already a full URL (Cloudinary or external)
     if reference.startswith("http://") or reference.startswith("https://"):
         return reference
@@ -104,6 +106,8 @@ def delete_file(reference: str | None) -> None:
     """
     if not reference:
         return
+
+    reference = str(reference)
 
     if _is_production() and _cloudinary_configured():
         if reference.startswith("http"):

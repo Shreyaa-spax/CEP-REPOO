@@ -23,7 +23,7 @@
                 <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100" style="cursor: pointer;"
                     data-bs-toggle="modal" data-bs-target="#storyModal{{ story.id }}">
                     <div class="position-relative">
-                        <video src="{{ url_for('main.serve_file', file_id=story.video_file_id, preview=1) }}"
+                        <video src="{{ get_file_url(story.video_file_id) }}"
                             class="w-100" style="height: 300px; object-fit: cover; background: #111;" muted loop
                             playsinline preload="metadata"
                             onmouseover="this.play()" onmouseout="this.pause()"></video>
@@ -67,7 +67,7 @@
                             <div class="modal-body p-0 text-center position-relative w-100 d-flex justify-content-center align-items-center"
                                 style="min-height: 50vh; background: #000;">
                                 <video id="video{{ story.id }}"
-                                    src="{{ url_for('main.serve_file', file_id=story.video_file_id, modal=1) }}"
+                                    src="{{ get_file_url(story.video_file_id) }}"
                                     class="w-100" style="max-height: 85vh; object-fit: contain;" controls playsinline
                                     preload="metadata"></video>
                             </div>

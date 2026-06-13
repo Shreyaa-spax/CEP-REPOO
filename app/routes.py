@@ -1,10 +1,9 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, send_file, session, jsonify, Response
 from flask_login import login_required, current_user
-from app.models import Campaign, Expense, Donation, Animal, Sponsor, UploadedFile, Donor, AnimalExpense, AnimalNote
+from app.models import Campaign, Expense, Donation, Animal, Sponsor, Donor, AnimalExpense, AnimalNote
 from app.forms import CampaignForm, ExpenseForm, AnimalForm, SponsorForm, DonationForm, AnimalExpenseForm, AnimalNoteForm
 from app import db
-# import io
-from werkzeug.utils import secure_filename
+from app.storage import save_file
 from datetime import datetime, timedelta, timezone
 from app import db, login_manager
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -453,13 +452,7 @@ def new_campaign():
     if form.validate_on_submit():
         image_id = 'default_campaign.jpg'
         if form.image.data:
-            file = form.image.data
-            filename = secure_filename(file.filename)
-            mimetype = file.mimetype
-            uploaded_file = UploadedFile(filename=filename, data=file.read(), mimetype=mimetype)
-            db.session.add(uploaded_file)
-            db.session.flush() # Get ID before commit
-            image_id = str(uploaded_file.id)
+            image_id = save_file(form.image.data)
 
         campaign = Campaign(title=form.title.data, 
                             description=form.description.data,
@@ -490,13 +483,7 @@ def edit_campaign(campaign_id):
     form = CampaignForm()
     if form.validate_on_submit():
         if form.image.data:
-            file = form.image.data
-            filename = secure_filename(file.filename)
-            mimetype = file.mimetype
-            uploaded_file = UploadedFile(filename=filename, data=file.read(), mimetype=mimetype)
-            db.session.add(uploaded_file)
-            db.session.flush()
-            campaign.image_file = str(uploaded_file.id)
+            campaign.image_file = save_file(form.image.data)
 
         campaign.title = form.title.data
         campaign.description = form.description.data
@@ -533,13 +520,7 @@ def new_expense():
     if form.validate_on_submit():
         bill_id = None
         if form.bill_file.data:
-            file = form.bill_file.data
-            filename = secure_filename(file.filename)
-            mimetype = file.mimetype
-            uploaded_file = UploadedFile(filename=filename, data=file.read(), mimetype=mimetype)
-            db.session.add(uploaded_file)
-            db.session.flush()
-            bill_id = str(uploaded_file.id)
+            bill_id = save_file(form.bill_file.data)
 
         expense = Expense(amount=form.amount.data,
                           description=form.description.data,
@@ -633,18 +614,7 @@ def new_animal():
                 flash("File too large (max 5MB)", 'danger')
                 return redirect(url_for('main.new_animal'))
             file.seek(0)
-            
-            filename = secure_filename(file.filename)
-            mimetype = file.mimetype
-
-            uploaded_file = UploadedFile(
-                filename=filename,
-                data=file.read(),
-                mimetype=mimetype
-            )
-
-            db.session.add(uploaded_file)
-            db.session.flush()   # Get ID without full commit
+            uploaded_file = save_file(file)
 
         animal = Animal(
             name=form.name.data,
@@ -654,7 +624,7 @@ def new_animal():
             monthly_cost=form.monthly_cost.data if form.monthly_cost.data else 0.0,
             is_available_for_adoption=False,
             is_physically_adoptable=False,
-            image_file=uploaded_file.id if uploaded_file else None
+            image_file=uploaded_file if uploaded_file else None
         )
 
         db.session.add(animal)
@@ -679,13 +649,7 @@ def edit_animal(animal_id):
                 flash("File too large (max 5MB)", 'danger')
                 return redirect(url_for('main.edit_animal', animal_id=animal.id))
             file.seek(0)
-            
-            filename = secure_filename(file.filename)
-            mimetype = file.mimetype
-            uploaded_file = UploadedFile(filename=filename, data=file.read(), mimetype=mimetype)
-            db.session.add(uploaded_file)
-            db.session.flush()
-            animal.image_file = uploaded_file.id
+            animal.image_file = save_file(file)
             
         animal.name = form.name.data
         animal.description = form.description.data
@@ -1099,13 +1063,7 @@ def view_animal(animal_id):
     if expense_form.validate_on_submit() and 'submit_expense' in request.form:
         bill_id = None
         if expense_form.bill_file.data:
-            file = expense_form.bill_file.data
-            filename = secure_filename(file.filename)
-            mimetype = file.mimetype
-            uploaded_file = UploadedFile(filename=filename, data=file.read(), mimetype=mimetype)
-            db.session.add(uploaded_file)
-            db.session.flush()
-            bill_id = str(uploaded_file.id)
+            bill_id = save_file(expense_form.bill_file.data)
 
         expense = AnimalExpense(amount=expense_form.amount.data,
                                 description=expense_form.description.data,
@@ -1463,8 +1421,7 @@ def admin_stories():
 @main.route("/admin/story/upload", methods=['POST'])
 @login_required
 def upload_story():
-    from app.models import Story, UploadedFile
-    from werkzeug.utils import secure_filename
+    from app.models import Story
     from datetime import datetime, timedelta
     
     title = request.form.get('title')
@@ -1474,23 +1431,18 @@ def upload_story():
         flash('Title and video file are required.', 'danger')
         return redirect(url_for('main.admin_stories'))
         
-    filename = secure_filename(video_file.filename)
-    mimetype = video_file.content_type
-    
     # Max size check: roughly 50MB
     blob = video_file.read()
     if len(blob) > 50 * 1024 * 1024:
         flash('Video file exceeds 50MB limit.', 'danger')
         return redirect(url_for('main.admin_stories'))
-        
-    uploaded_file = UploadedFile(filename=filename, data=blob, mimetype=mimetype)
-    db.session.add(uploaded_file)
-    db.session.commit()
+    video_file.seek(0)
+    video_ref = save_file(video_file, folder="stories")
     
     now = datetime.now()
     story = Story(
         title=title,
-        video_file_id=uploaded_file.id,
+        video_file_id=video_ref,
         uploaded_at=now,
         expires_at=now + timedelta(hours=24),
         is_active=True
@@ -1716,11 +1668,8 @@ def public_qr_register(token):
             if ext in allowed:
                 file_data = image_file.read()
                 if len(file_data) <= 5 * 1024 * 1024:
-                    uf = UploadedFile(filename=secure_filename(image_file.filename),
-                                      data=file_data, mimetype=image_file.mimetype)
-                    db.session.add(uf)
-                    db.session.flush()
-                    image_file_id = uf.id
+                    image_file.seek(0)
+                    image_file_id = save_file(image_file)
 
         animal = Animal(
             name=name,

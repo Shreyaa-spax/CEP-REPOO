@@ -55,7 +55,7 @@
                         <td class="text-danger fw-bold">- ₹{{ "%.2f"|format(expense.amount) }}</td>
                         <td>
                             {% if expense.bill_file %}
-                            <a href="{{ url_for('main.serve_file', file_id=expense.bill_file) }}" target="_blank"
+                            <a href="{{ get_file_url(expense.bill_file) }}" target="_blank"
                                 class="btn btn-sm btn-info"><i class="fas fa-file-invoice"></i></a>
                             {% endif %}
                         </td>

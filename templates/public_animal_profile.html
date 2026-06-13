@@ -29,7 +29,7 @@
             <div class="col-lg-5">
                 <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
                     {% if animal.image_file %}
-                    <img src="{{ url_for('main.serve_file', file_id=animal.image_file) }}" class="img-fluid w-100"
+                    <img src="{{ get_file_url(animal.image_file) }}" class="img-fluid w-100"
                         style="height: 420px; object-fit: cover;" alt="{{ animal.name }}">
                     {% else %}
                     <div class="bg-gradient d-flex align-items-center justify-content-center"
