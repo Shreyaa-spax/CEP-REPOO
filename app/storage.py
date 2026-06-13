@@ -94,7 +94,7 @@ def get_file_url(reference: str | None) -> str:
         return url_for("static", filename=f"img/{reference}", _external=False)
 
     # Numeric ID → serve from local DB endpoint
-    return url_for("main.serve_file", file_id=int(reference), _external=False)
+    return url_for("main.serve_file", file_ref=int(reference), _external=False)
 
 
 def delete_file(reference: str | None) -> None:

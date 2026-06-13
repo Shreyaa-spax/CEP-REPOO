@@ -1540,15 +1540,30 @@ def upload_story():
     flash('Story uploaded successfully! It will be active for 24 hours.', 'success')
     return redirect(url_for('main.admin_stories'))
 
-@main.route("/file/<int:file_id>")
-def serve_file(file_id):
-    from app.models import UploadedFile
-    from flask import Response, request
-    
-    file_record = UploadedFile.query.get_or_404(file_id)
-    response = Response(file_record.data, mimetype=file_record.mimetype)
-    response.headers.add('Accept-Ranges', 'bytes')
-    return response.make_conditional(request)
+@main.route("/file/<path:file_ref>")
+def serve_file(file_ref):
+    from urllib.parse import unquote
+    from flask import Response, abort, request
+
+    file_ref = unquote(file_ref)
+
+    if IS_PRODUCTION:
+        if file_ref.startswith(("http://", "https://")):
+            return redirect(file_ref)
+        abort(404)
+
+    if file_ref.isdigit():
+        from app.models import UploadedFile
+
+        file_record = UploadedFile.query.get_or_404(int(file_ref))
+        response = Response(file_record.data, mimetype=file_record.mimetype)
+        response.headers.add('Accept-Ranges', 'bytes')
+        return response.make_conditional(request)
+
+    if file_ref.startswith(("http://", "https://")):
+        return redirect(file_ref)
+
+    abort(404)
 
 @main.route("/admin/story/<int:story_id>/delete", methods=['POST'])
 @login_required
