@@ -22,5 +22,6 @@ gunicorn==21.2.0
 psycopg2-binary==2.9.9
 Flask-Talisman==1.1.0
 Flask-Limiter==3.5.0
+redis==8.0.0
 cloudinary==1.40.0
 pyotp==2.9.0

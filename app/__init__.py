@@ -17,13 +17,11 @@ login_manager.login_view = 'auth.login'
 login_manager.login_message_category = 'info'
 
 # Rate limiter — keyed by IP address.
-# This in-memory backend is only correct when production runs a single
-# Gunicorn worker. If production later scales back to multiple workers,
-# switch to a shared backend such as Redis.
+# Redis keeps rate limiting consistent across multiple Gunicorn workers.
 limiter = Limiter(
     key_func=get_remote_address,
     default_limits=[],              # No global limit; limits applied per-route
-    storage_uri="memory://",        # Safe with a single worker; use Redis for multi-worker
+    storage_uri="redis://localhost:6379",
 )
 
 
