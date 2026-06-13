@@ -111,7 +111,8 @@ def reset_request():
     form = RequestResetForm()
     if form.validate_on_submit():
         admin = Admin.query.filter_by(email=form.email.data).first()
-        send_reset_email(admin)
+        if admin:
+            send_reset_email(admin)
         flash('An email has been sent with instructions to reset your password.', 'info')
         return redirect(url_for('auth.login'))
     return render_template('reset_request.html', title='Reset Password', form=form)
