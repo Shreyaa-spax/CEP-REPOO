@@ -3,7 +3,7 @@ import io
 import os
 from decimal import Decimal
 from pathlib import Path
-from flask import render_template
+from flask import current_app, render_template
 from PyPDF2 import PdfReader, PdfWriter
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4
@@ -168,6 +168,8 @@ def generate_receipt_pdf(context):
         receipt_type = context.get("receipt_type", "Donation")
         animal_name = str(context.get("animal_name", "") or "").strip()
         animal_id = context.get("animal_id")
+        contact_email = current_app.config.get("PUBLIC_CONTACT_EMAIL", "")
+        contact_phone = current_app.config.get("PUBLIC_CONTACT_PHONE", "")
         template_context = {
             "receipt_id": context.get("receipt_id", "N/A"),
             "date": context.get("date", "N/A"),
@@ -183,6 +185,8 @@ def generate_receipt_pdf(context):
             "declaration_word": "donation",
             "animal_label": None,
             "animal_value": None,
+            "contact_email": contact_email,
+            "contact_phone": contact_phone,
             "signature_src": image_to_data_uri(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "img", "director_sign.png")),
         }
 

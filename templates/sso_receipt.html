@@ -154,7 +154,11 @@
     <div class="lh-name">Save Speechless Organization</div>
     <div class="lh-reg">Registered Non-Profit Organisation | 80G / 12A Certified</div>
     <div class="lh-address">Swami Colony, Nagpur, Maharashtra - 440013</div>
-    <div class="lh-contact">Email: savespeechlessorg@gmail.com | Ph: +91 98765 43210</div>
+    <div class="lh-contact">
+      {% if contact_email %}Email: {{ contact_email }}{% endif %}
+      {% if contact_email and contact_phone %} | {% endif %}
+      {% if contact_phone %}Ph: {{ contact_phone }}{% endif %}
+    </div>
   </div>
 
   <div class="title-row">

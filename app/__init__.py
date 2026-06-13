@@ -114,6 +114,8 @@ def create_app(config_class=Config):
         """Inject site-wide variables available in every template."""
         return dict(
             admin_whatsapp=app.config.get('ADMIN_WHATSAPP', ''),
+            public_contact_email=app.config.get('PUBLIC_CONTACT_EMAIL', ''),
+            public_contact_phone=app.config.get('PUBLIC_CONTACT_PHONE', ''),
         )
 
     # ── Instagram Scraper ───────────────────────────────────────────────────────

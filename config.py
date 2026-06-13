@@ -59,15 +59,18 @@ class Config:
     ACCOUNT_NO = os.environ.get('ACCOUNT_NO', '123456789')
     IFSC_CODE = os.environ.get('IFSC_CODE', 'ABCD0123456')
     BANK_NAME = os.environ.get('BANK_NAME', 'Bank of Demo')
-    UPI_ID = os.environ.get('UPI_ID', 'demo@upi')
+    UPI_ID = os.environ.get('UPI_ID', '')
 
     # ── Social Media ───────────────────────────────────────────────────────────
     FACEBOOK_PAGE_URL = os.environ.get('FACEBOOK_PAGE_URL', '#')
     FACEBOOK_APP_ID = os.environ.get('FACEBOOK_APP_ID', '')
     INSTAGRAM_URL = os.environ.get('INSTAGRAM_URL', '#')
     ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', os.environ.get('MAIL_USERNAME', '#'))
+    ADMIN_USERNAME = os.environ.get('ADMIN_USERNAME', 'admin')
     INSTAGRAM_POSTS = os.environ.get('INSTAGRAM_POSTS', '')
     GOOGLE_FORM_URL = os.environ.get('GFORM_LINK') or os.environ.get('GOOGLE_FORM_URL', '')
+    PUBLIC_CONTACT_EMAIL = os.environ.get('PUBLIC_CONTACT_EMAIL', os.environ.get('ADMIN_EMAIL', os.environ.get('MAIL_USERNAME', '')))
+    PUBLIC_CONTACT_PHONE = os.environ.get('PUBLIC_CONTACT_PHONE', '')
 
     # ── WhatsApp Contact ──────────────────────────────────────────────────────────
     ADMIN_WHATSAPP = os.environ.get('ADMIN_WHATSAPP', '')
