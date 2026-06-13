@@ -20,12 +20,20 @@ def create_admin(app, force=False):
         else:
             db.create_all()
             
-        if not Admin.query.filter_by(username='admin').first():
-            hashed_password = bcrypt.generate_password_hash('password123').decode('utf-8')
-            admin = Admin(username='admin', email='admin@sso.org', password=hashed_password)
+        admin_username = app.config.get('ADMIN_USERNAME', 'admin')
+        admin_email = os.environ.get('ADMIN_EMAIL')
+        admin_password = os.environ.get('ADMIN_PASSWORD')
+
+        if not Admin.query.filter_by(username=admin_username).first():
+            if not admin_email or not admin_password:
+                print("Admin user not created. Set ADMIN_EMAIL and ADMIN_PASSWORD in .env first.")
+                return
+
+            hashed_password = bcrypt.generate_password_hash(admin_password).decode('utf-8')
+            admin = Admin(username=admin_username, email=admin_email, password=hashed_password)
             db.session.add(admin)
             db.session.commit()
-            print("Admin user created: admin / password123")
+            print(f"Admin user created from environment for username '{admin_username}'.")
         else:
             print("Admin user already exists.")
 

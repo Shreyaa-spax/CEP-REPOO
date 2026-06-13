@@ -21,6 +21,10 @@ uploads/
 *.mp4
 *.pdf
 node_modules/
+dev_tools/
+
+# Developer-only local tools
+run_on_port_1234.bat
 
 # IDEs
 .vscode/
