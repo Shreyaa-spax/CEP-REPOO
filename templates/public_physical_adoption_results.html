@@ -33,7 +33,7 @@
                 <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden animal-card">
 
                     {% if animal.image_file %}
-                    <img src="{{ url_for('static', filename='uploads/' + animal.image_file) }}" class="card-img-top"
+                    <img src="{{ url_for('main.serve_file', file_id=animal.image_file) }}" class="card-img-top"
                         style="height: 240px; object-fit: cover;" alt="{{ animal.name }}">
                     {% else %}
                     <div class="d-flex align-items-center justify-content-center bg-secondary text-white"

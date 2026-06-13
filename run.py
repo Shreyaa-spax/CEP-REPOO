@@ -146,4 +146,8 @@ with app.app_context():
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     is_dev = os.environ.get('FLASK_ENV', 'production') == 'development'
-    app.run(debug=is_dev, port=port)
+    # Disable the watchdog reloader by default in development because
+    # imports used during payment verification (for example Playwright/PDF
+    # generation) can trigger mid-request restarts on Windows/ngrok.
+    use_reloader = os.environ.get('FLASK_USE_RELOADER', 'false').lower() in ('true', '1', 't', 'yes', 'y')
+    app.run(debug=is_dev, use_reloader=use_reloader, port=port)
