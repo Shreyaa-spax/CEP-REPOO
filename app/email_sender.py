@@ -1,6 +1,7 @@
+import os
 import smtplib
 from email.message import EmailMessage
-import os
+
 
 def get_smtp_config():
     """Retrieve SMTP configuration from environment variables."""
@@ -12,12 +13,11 @@ def get_smtp_config():
     default_sender = os.environ.get('MAIL_DEFAULT_SENDER', username)
     return server, port, use_tls, username, password, default_sender
 
+
 def send_email(to_email, subject, text_body, html_body=None, attachment_data=None, attachment_name=None, attachments=None):
-    """Sends an email using the EmailMessage API.
-    Optionally attaches a file if attachment_data (bytes) and attachment_name are provided.
-    """
+    """Send an email with optional HTML and attachments."""
     server, port, use_tls, username, password, default_sender = get_smtp_config()
-    
+
     if not username or not password:
         print("Warning: Email discarded. MAIL_USERNAME and/or MAIL_PASSWORD are not set in the .env file.")
         return False
@@ -25,24 +25,20 @@ def send_email(to_email, subject, text_body, html_body=None, attachment_data=Non
     msg = EmailMessage()
     msg['Subject'] = subject
     msg['From'] = default_sender
-    
+
     if isinstance(to_email, list):
         msg['To'] = ", ".join(to_email)
     else:
         msg['To'] = to_email
 
-    # Set the fallback text content
     msg.set_content(text_body)
 
-    # Attach the HTML version if provided
     if html_body:
         msg.add_alternative(html_body, subtype='html')
 
-    # Add a single attachment if provided (backward compatible path)
     if attachment_data and attachment_name:
         msg.add_attachment(attachment_data, maintype='application', subtype='pdf', filename=attachment_name)
 
-    # Add multiple attachments when provided
     if attachments:
         for attachment in attachments:
             data = attachment.get('data')
@@ -58,8 +54,10 @@ def send_email(to_email, subject, text_body, html_body=None, attachment_data=Non
                 smtp.starttls()
             smtp.login(username, password)
             smtp.send_message(msg)
-            
-        print(f"Email sent successfully 🚀 to {to_email}")
+
+        # Keep console logs ASCII-only so Windows terminals do not turn
+        # a successful SMTP send into a false failure.
+        print(f"Email sent successfully to {to_email}")
         return True
     except Exception as e:
         print(f"Failed to send email to {to_email}. Error: {str(e)}")
