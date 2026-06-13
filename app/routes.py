@@ -1,12 +1,17 @@
+import io
+import os
+
 from flask import Blueprint, render_template, redirect, url_for, flash, request, send_file, session, jsonify, Response
 from flask_login import login_required, current_user
-from app.models import Campaign, Expense, Donation, Animal, Sponsor, Donor, AnimalExpense, AnimalNote
+from app.models import Campaign, Expense, Donation, Animal, Sponsor, Donor, AnimalExpense, AnimalNote, UploadedFile
 from app.forms import CampaignForm, ExpenseForm, AnimalForm, SponsorForm, DonationForm, AnimalExpenseForm, AnimalNoteForm
 from app import db
 from app.storage import save_file
+from werkzeug.utils import secure_filename
 from datetime import datetime, timedelta, timezone
 from app import db, login_manager
 IST = timezone(timedelta(hours=5, minutes=30))
+IS_PRODUCTION = bool(os.environ.get("DATABASE_URI"))
 
 main = Blueprint('main', __name__)
 from sqlalchemy import func
@@ -452,7 +457,29 @@ def new_campaign():
     if form.validate_on_submit():
         image_id = 'default_campaign.jpg'
         if form.image.data:
-            image_id = save_file(form.image.data)
+            file = form.image.data
+            file_data = file.read()
+            file.seek(0)
+            if IS_PRODUCTION:
+                import cloudinary.uploader
+                result = cloudinary.uploader.upload(
+                    io.BytesIO(file_data),
+                    folder="sso_ngo",
+                    resource_type="image",
+                    use_filename=True,
+                    unique_filename=True,
+                    overwrite=False,
+                )
+                image_id = result["secure_url"]
+            else:
+                uploaded_file = UploadedFile(
+                    filename=secure_filename(file.filename),
+                    data=file_data,
+                    mimetype=file.mimetype,
+                )
+                db.session.add(uploaded_file)
+                db.session.flush()
+                image_id = str(uploaded_file.id)
 
         campaign = Campaign(title=form.title.data, 
                             description=form.description.data,
@@ -483,7 +510,29 @@ def edit_campaign(campaign_id):
     form = CampaignForm()
     if form.validate_on_submit():
         if form.image.data:
-            campaign.image_file = save_file(form.image.data)
+            file = form.image.data
+            file_data = file.read()
+            file.seek(0)
+            if IS_PRODUCTION:
+                import cloudinary.uploader
+                result = cloudinary.uploader.upload(
+                    io.BytesIO(file_data),
+                    folder="sso_ngo",
+                    resource_type="image",
+                    use_filename=True,
+                    unique_filename=True,
+                    overwrite=False,
+                )
+                campaign.image_file = result["secure_url"]
+            else:
+                uploaded_file = UploadedFile(
+                    filename=secure_filename(file.filename),
+                    data=file_data,
+                    mimetype=file.mimetype,
+                )
+                db.session.add(uploaded_file)
+                db.session.flush()
+                campaign.image_file = str(uploaded_file.id)
 
         campaign.title = form.title.data
         campaign.description = form.description.data
@@ -614,7 +663,26 @@ def new_animal():
                 flash("File too large (max 5MB)", 'danger')
                 return redirect(url_for('main.new_animal'))
             file.seek(0)
-            uploaded_file = save_file(file)
+            if IS_PRODUCTION:
+                import cloudinary.uploader
+                result = cloudinary.uploader.upload(
+                    io.BytesIO(file_data),
+                    folder="sso_ngo",
+                    resource_type="image",
+                    use_filename=True,
+                    unique_filename=True,
+                    overwrite=False,
+                )
+                uploaded_file = result["secure_url"]
+            else:
+                uploaded_file = UploadedFile(
+                    filename=secure_filename(file.filename),
+                    data=file_data,
+                    mimetype=file.mimetype,
+                )
+                db.session.add(uploaded_file)
+                db.session.flush()
+                uploaded_file = str(uploaded_file.id)
 
         animal = Animal(
             name=form.name.data,
@@ -649,7 +717,26 @@ def edit_animal(animal_id):
                 flash("File too large (max 5MB)", 'danger')
                 return redirect(url_for('main.edit_animal', animal_id=animal.id))
             file.seek(0)
-            animal.image_file = save_file(file)
+            if IS_PRODUCTION:
+                import cloudinary.uploader
+                result = cloudinary.uploader.upload(
+                    io.BytesIO(file_data),
+                    folder="sso_ngo",
+                    resource_type="image",
+                    use_filename=True,
+                    unique_filename=True,
+                    overwrite=False,
+                )
+                animal.image_file = result["secure_url"]
+            else:
+                uploaded_file = UploadedFile(
+                    filename=secure_filename(file.filename),
+                    data=file_data,
+                    mimetype=file.mimetype,
+                )
+                db.session.add(uploaded_file)
+                db.session.flush()
+                animal.image_file = str(uploaded_file.id)
             
         animal.name = form.name.data
         animal.description = form.description.data
@@ -1669,7 +1756,26 @@ def public_qr_register(token):
                 file_data = image_file.read()
                 if len(file_data) <= 5 * 1024 * 1024:
                     image_file.seek(0)
-                    image_file_id = save_file(image_file)
+                    if IS_PRODUCTION:
+                        import cloudinary.uploader
+                        result = cloudinary.uploader.upload(
+                            io.BytesIO(file_data),
+                            folder="sso_ngo",
+                            resource_type="image",
+                            use_filename=True,
+                            unique_filename=True,
+                            overwrite=False,
+                        )
+                        image_file_id = result["secure_url"]
+                    else:
+                        uf = UploadedFile(
+                            filename=secure_filename(image_file.filename),
+                            data=file_data,
+                            mimetype=image_file.mimetype,
+                        )
+                        db.session.add(uf)
+                        db.session.flush()
+                        image_file_id = str(uf.id)
 
         animal = Animal(
             name=name,
