@@ -21,6 +21,7 @@ uploads/
 *.mp4
 *.pdf
 node_modules/
+dev_tools/
 
 # IDEs
 .vscode/
