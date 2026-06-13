@@ -923,11 +923,12 @@ def verify_donation(donation_id):
     
     if action == 'approve':
         donation.payment_status = 'success'
-        if donation.campaign and donation.campaign.title != 'General Fund' and donation.campaign.total_raised >= donation.campaign.target_amount:
-            donation.campaign.is_complete = True
-            flash(f"Donation #{donation.id} approved. Campaign target reached, marked as Completed!", "success")
-        else:
-            flash(f"Donation #{donation.id} successfully approved.", "success")
+        with db.session.no_autoflush:
+            if donation.campaign and donation.campaign.title != 'General Fund' and donation.campaign.total_raised >= donation.campaign.target_amount:
+                donation.campaign.is_complete = True
+                flash(f"Donation #{donation.id} approved. Campaign target reached, marked as Completed!", "success")
+            else:
+                flash(f"Donation #{donation.id} successfully approved.", "success")
             
         from app.email_sender import send_email
         from app.utils import generate_certificate_pdf, generate_receipt_pdf

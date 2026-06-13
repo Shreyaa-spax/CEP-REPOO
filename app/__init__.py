@@ -18,10 +18,13 @@ login_manager.login_message_category = 'info'
 
 # Rate limiter — keyed by IP address.
 # Redis keeps rate limiting consistent across multiple Gunicorn workers.
+# In development (no DATABASE_URI set) fall back to simple in-memory storage
+# so Redis doesn't need to be running locally.
+_is_production_env = bool(os.environ.get('DATABASE_URI'))
 limiter = Limiter(
     key_func=get_remote_address,
     default_limits=[],              # No global limit; limits applied per-route
-    storage_uri="redis://localhost:6379",
+    storage_uri="redis://localhost:6379" if _is_production_env else "memory://",
 )
 
 

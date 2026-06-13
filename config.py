@@ -23,12 +23,22 @@ class Config:
         }
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS = {
-        'pool_pre_ping': True,          # Detect stale connections
-        'pool_recycle': 300,            # Recycle connections every 5 min
-        'pool_size': 5,
-        'max_overflow': 10,
-    }
+    # SQLite (dev) must use NullPool — it does not support concurrent connections
+    # and pool_size/max_overflow cause "database is locked" errors.
+    # PostgreSQL (production) uses a proper connection pool.
+    if IS_PRODUCTION:
+        SQLALCHEMY_ENGINE_OPTIONS = {
+            'pool_pre_ping': True,
+            'pool_recycle': 300,
+            'pool_size': 5,
+            'max_overflow': 10,
+        }
+    else:
+        from sqlalchemy.pool import NullPool
+        SQLALCHEMY_ENGINE_OPTIONS = {
+            'poolclass': NullPool,
+            'connect_args': {'timeout': 20},  # Wait up to 20s if DB is locked
+        }
 
     # ── Files / Uploads ────────────────────────────────────────────────────────
     UPLOAD_FOLDER = os.path.join(basedir, 'uploads')
