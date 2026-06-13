@@ -135,7 +135,15 @@ def generate_certificate_pdf(cert_type, context):
         html_string = render_template(template_name, **context)
         
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = p.chromium.launch(
+                headless=True,
+                args=[
+                    "--no-sandbox",
+                    "--disable-setuid-sandbox",
+                    "--disable-dev-shm-usage"
+                ]
+            )
+
             page = browser.new_page()
             page.set_content(html_string, wait_until="networkidle")
             pdf_bytes = page.pdf(
@@ -209,7 +217,14 @@ def generate_receipt_pdf(context):
         html_string = render_template("sso_receipt.html", **template_context)
 
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = p.chromium.launch(
+                headless=True,
+                args=[
+                    "--no-sandbox",
+                    "--disable-setuid-sandbox",
+                    "--disable-dev-shm-usage"
+                ]
+            )
             page = browser.new_page()
             page.set_content(html_string, wait_until="networkidle")
             pdf_bytes = page.pdf(
