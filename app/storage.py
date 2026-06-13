@@ -83,6 +83,8 @@ def get_file_url(reference: str | None) -> str:
     if not reference:
         return ""
 
+    reference = str(reference)
+
     # Already a full URL (Cloudinary or external)
     if reference.startswith("http://") or reference.startswith("https://"):
         return reference
@@ -92,7 +94,7 @@ def get_file_url(reference: str | None) -> str:
         return url_for("static", filename=f"img/{reference}", _external=False)
 
     # Numeric ID → serve from local DB endpoint
-    return url_for("main.serve_file", file_id=int(reference), _external=False)
+    return url_for("main.serve_file", file_ref=int(reference), _external=False)
 
 
 def delete_file(reference: str | None) -> None:
@@ -104,6 +106,8 @@ def delete_file(reference: str | None) -> None:
     """
     if not reference:
         return
+
+    reference = str(reference)
 
     if _is_production() and _cloudinary_configured():
         if reference.startswith("http"):

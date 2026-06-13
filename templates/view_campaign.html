@@ -19,7 +19,7 @@
             <div class="card-body p-4">
                 {% if campaign.image_file != 'default_campaign.jpg' %}
                 <div class="mb-4 text-center">
-                    <img src="{{ url_for('main.serve_file', file_id=campaign.image_file) }}" class="img-fluid rounded"
+                    <img src="{{ get_file_url(campaign.image_file) }}" class="img-fluid rounded"
                         style="max-height: 400px; object-fit: cover;" alt="{{ campaign.title }}">
                 </div>
                 {% endif %}

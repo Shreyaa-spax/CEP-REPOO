@@ -18,7 +18,7 @@
                 <div class="card h-100 border-0 shadow-sm hover-lift">
                     <!-- Image Display -->
                     {% if animal.image_file %}
-                    <img src="{{ url_for('main.serve_file', file_id=animal.image_file) }}" class="card-img-top"
+                    <img src="{{ get_file_url(animal.image_file) }}" class="card-img-top"
                         style="height: 200px; object-fit: cover; border-bottom: 3px solid var(--primary-color);"
                         alt="{{ animal.name }}">
                     {% else %}

@@ -74,7 +74,7 @@ class Campaign(db.Model):
     category = db.Column(db.String(50), nullable=False) # Water, Food, Medicine, etc.
     target_amount = db.Column(db.Float, nullable=False)
     deadline = db.Column(db.DateTime, nullable=True)
-    image_file = db.Column(db.String(20), nullable=False, default='default_campaign.jpg')
+    image_file = db.Column(db.String(500), nullable=False, default='default_campaign.jpg')
     is_complete = db.Column(db.Boolean, default=False)
     date_created = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(IST))
     # Relationships
@@ -152,7 +152,7 @@ class Expense(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     amount = db.Column(db.Float, nullable=False)
     description = db.Column(db.Text, nullable=False)
-    bill_file = db.Column(db.String(20), nullable=True) # Uploaded bill/receipt
+    bill_file = db.Column(db.String(500), nullable=True) # Uploaded bill/receipt
     date = db.Column(db.Date, nullable=False)
     
     # Foreign Key
@@ -197,7 +197,7 @@ class Animal(db.Model):
     description = db.Column(db.Text, nullable=False)
     medical_history = db.Column(db.Text, nullable=True)
     monthly_cost = db.Column(db.Float, nullable=False)
-    image_file = db.Column(db.Integer, nullable=True)
+    image_file = db.Column(db.String(500), nullable=True)
     location_found = db.Column(db.String(200), nullable=True)
     latitude = db.Column(db.Float, nullable=True)
     longitude = db.Column(db.Float, nullable=True)
@@ -279,7 +279,7 @@ class AnimalExpense(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     amount = db.Column(db.Float, nullable=False)
     description = db.Column(db.Text, nullable=False)
-    bill_file = db.Column(db.String(20), nullable=True)
+    bill_file = db.Column(db.String(500), nullable=True)
     date = db.Column(db.Date, nullable=False)
     
     # Foreign Key
@@ -344,7 +344,7 @@ class Event(db.Model):
     event_date = db.Column(db.DateTime, nullable=False)       # primary date shown
     end_date = db.Column(db.DateTime, nullable=True)          # optional end date
     location = db.Column(db.String(200), nullable=True)
-    image_file = db.Column(db.String(300), nullable=True)     # stored filename or URL
+    image_file = db.Column(db.String(500), nullable=True)     # stored filename or URL
     hashtag = db.Column(db.String(100), nullable=True)        # e.g. "adoptionDrive2026" (no #)
     date_created = db.Column(db.DateTime, default=lambda: datetime.now(IST))
     is_published = db.Column(db.Boolean, default=True)
@@ -381,7 +381,7 @@ class Story(db.Model):
     __tablename__ = 'stories'
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(150), nullable=False)
-    video_file_id = db.Column(db.Integer, nullable=False)
+    video_file_id = db.Column(db.String(300), nullable=False)
     uploaded_at = db.Column(db.DateTime, default=lambda: datetime.now(IST))
     expires_at = db.Column(db.DateTime, nullable=False)
     is_active = db.Column(db.Boolean, default=True)

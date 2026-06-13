@@ -6,6 +6,7 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_login import LoginManager
 from flask_sqlalchemy import SQLAlchemy
+from app.storage import get_file_url
 
 from config import Config
 
@@ -123,6 +124,7 @@ def create_app(config_class=Config):
             admin_whatsapp=app.config.get('ADMIN_WHATSAPP', ''),
             public_contact_email=app.config.get('PUBLIC_CONTACT_EMAIL', ''),
             public_contact_phone=app.config.get('PUBLIC_CONTACT_PHONE', ''),
+            get_file_url=get_file_url,
         )
 
     # Scraping is handled exclusively via local_scraper_server.py + admin_scraper.html.

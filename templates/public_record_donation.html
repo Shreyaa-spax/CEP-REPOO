@@ -22,7 +22,7 @@
             <div class="col-lg-4 mb-4">
                 <div class="card shadow border-0 h-100 hover-lift">
                     <img class="card-img-top"
-                        src="{{ url_for('static', filename='img/' + campaign.image_file) if campaign.image_file == 'default_campaign.jpg' else url_for('main.serve_file', file_id=campaign.image_file) }}"
+                        src="{{ get_file_url(campaign.image_file) }}"
                         alt="{{ campaign.title }}"
                         style="height: 200px; object-fit: cover; border-bottom: 5px solid var(--primary-color);">
                     <div class="card-body p-4">

@@ -46,7 +46,7 @@
                     <td>
                         <div class="d-flex align-items-center gap-3">
                             {% if animal.image_file %}
-                            <img src="{{ url_for('main.serve_file', file_id=animal.image_file) }}"
+                            <img src="{{ get_file_url(animal.image_file) }}"
                                 class="rounded-circle object-fit-cover border"
                                 style="width:44px; height:44px; object-fit:cover;" alt="{{ animal.name }}">
                             {% else %}

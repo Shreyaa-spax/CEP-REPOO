@@ -13,7 +13,7 @@
     <div class="col-lg-4 mb-4">
         <div class="card shadow border-0 h-100">
             {% if animal.image_file %}
-            <img src="{{ url_for('main.serve_file', file_id=animal.image_file) }}" class="card-img-top"
+            <img src="{{ get_file_url(animal.image_file) }}" class="card-img-top"
                 style="height: 250px; object-fit: cover;" alt="{{ animal.name }}">
             {% else %}
             <div class="bg-light d-flex align-items-center justify-content-center text-muted" style="height: 250px;">
@@ -80,7 +80,7 @@
                                 <td class="text-danger fw-bold">- ₹{{ "%.2f"|format(expense.amount) }}</td>
                                 <td>
                                     {% if expense.bill_file %}
-                                    <a href="{{ url_for('main.serve_file', file_id=expense.bill_file) }}"
+                                    <a href="{{ get_file_url(expense.bill_file) }}"
                                         target="_blank" class="btn btn-sm btn-info"><i
                                             class="fas fa-file-invoice"></i></a>
                                     {% else %}
