@@ -25,7 +25,6 @@ dev_tools/
 
 # Developer-only local tools
 run_on_port_1234.bat
-local_scraper_server.py
 
 # IDEs
 .vscode/
